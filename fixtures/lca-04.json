@@ -1,0 +1,27 @@
+{
+  "id": "lca-04",
+  "description": "University employer uses the ACWIA table",
+  "note": "Synthetic. Made-up employer and role; no real person.",
+  "extracted": {
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "employer_type": "higher_ed",
+    "worksite_address": null,
+    "employer": "Eastbank University Research Institute",
+    "job_title": "Medical Scientist",
+    "soc_code": "19-1042",
+    "worksite_state": "MD",
+    "worksite_county": "Baltimore city",
+    "wage_level": "II",
+    "offered_wage": 90000,
+    "wage_unit": "year"
+  },
+  "expected": {
+    "prevailing_yearly": "86382.40",
+    "passes": true,
+    "flags": []
+  }
+}

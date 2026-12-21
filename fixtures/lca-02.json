@@ -1,0 +1,27 @@
+{
+  "id": "lca-02",
+  "description": "Baltimore developer; offered hourly wage exactly equals Level I",
+  "note": "Synthetic. Made-up employer and role; no real person.",
+  "extracted": {
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "employer_type": "company",
+    "worksite_address": null,
+    "employer": "Calloway Data Works LLC",
+    "job_title": "Software Developer",
+    "soc_code": "15-1252",
+    "worksite_state": "MD",
+    "worksite_county": "Baltimore County",
+    "wage_level": "I",
+    "offered_wage": 44.93,
+    "wage_unit": "hour"
+  },
+  "expected": {
+    "prevailing_hourly": "44.93",
+    "passes": true,
+    "flags": []
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "lca-03",
+  "description": "Monthly pay converted to yearly; just above Level III",
+  "note": "Synthetic. Made-up employer and role; no real person.",
+  "extracted": {
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "employer_type": "company",
+    "worksite_address": null,
+    "employer": "Brightwater Analytics Corp",
+    "job_title": "Operations Research Analyst",
+    "soc_code": "15-2051",
+    "worksite_state": "VA",
+    "worksite_county": "Fairfax County",
+    "wage_level": "III",
+    "offered_wage": 11950,
+    "wage_unit": "month"
+  },
+  "expected": {
+    "prevailing_yearly": "143249.60",
+    "passes": true,
+    "flags": []
+  }
+}

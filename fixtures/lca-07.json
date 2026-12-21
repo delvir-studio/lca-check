@@ -1,0 +1,29 @@
+{
+  "id": "lca-07",
+  "description": "FLAG: worksite county missing",
+  "note": "Synthetic. Made-up employer and role; no real person.",
+  "extracted": {
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "employer_type": "company",
+    "worksite_address": null,
+    "employer": "Lakeshore Systems Inc.",
+    "job_title": "Computer Systems Analyst",
+    "soc_code": "15-1211",
+    "worksite_state": "FL",
+    "worksite_county": null,
+    "wage_level": "II",
+    "offered_wage": 95000,
+    "wage_unit": "year"
+  },
+  "expected": {
+    "prevailing_yearly": null,
+    "passes": null,
+    "flags": [
+      "MISSING_WORKSITE"
+    ]
+  }
+}

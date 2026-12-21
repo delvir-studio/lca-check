@@ -1,0 +1,14 @@
+[project]
+name = "lca-check"
+version = "0.1.0"
+description = "Check an H-1B LCA against OFLC prevailing wages and build the public access file checklist."
+requires-python = ">=3.11"
+dependencies = []
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
