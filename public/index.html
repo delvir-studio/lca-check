@@ -51,7 +51,7 @@
 
       <aside class="samples" aria-labelledby="h-samples">
         <h2 id="h-samples">No file handy? Try a sample.</h2>
-        <p class="muted small">Made-up employers. Real wage tables.</p>
+        <p class="muted small">Made-up employers. Real government pay data.</p>
         <ul id="sample-list" class="sample-list"></ul>
       </aside>
     </div>
@@ -96,12 +96,14 @@
             <div class="compare">
               <div class="num-block">
                 <p class="num-label">Offered</p>
+                <p class="num-hint">What you plan to pay</p>
                 <p class="num" id="offered-year"></p>
                 <p class="num-sub" id="offered-sub"></p>
                 <p class="src">From your filing<span id="offered-src"></span></p>
               </div>
               <div class="num-block">
                 <p class="num-label">Prevailing wage</p>
+                <p class="num-hint">The least you may pay</p>
                 <p class="num" id="pw-year"></p>
                 <p class="num-sub" id="pw-sub"></p>
                 <p class="src" id="pw-src"></p>
@@ -113,7 +115,7 @@
 
           <section class="panel" aria-labelledby="h-flags">
             <h3 id="h-flags">What to fix</h3>
-            <p id="no-flags" class="ok-line" hidden>Nothing to fix. Every check passed.</p>
+            <p id="no-flags" class="ok-line" hidden>Nothing to fix on this filing.</p>
             <ol id="flags" class="flags"></ol>
           </section>
 
@@ -135,6 +137,7 @@
 
       <form id="fields" class="col-side panel form" novalidate aria-labelledby="h-fields">
         <h2 id="h-fields" class="form-head">Details from the filing</h2>
+        <button type="button" class="btn btn-quiet btn-block" id="unfold">Change details</button>
         <fieldset>
           <legend>Employer and job</legend>
           <div class="field" data-k="employer"><label for="f-employer">Employer</label><input id="f-employer" name="employer" autocomplete="off" maxlength="200"></div>

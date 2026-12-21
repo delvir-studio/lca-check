@@ -198,7 +198,7 @@ function openWork(data) {
     unsure.textContent = `Please check ${low.length === 1 ? "this field" : `these ${low.length} fields`}: ${low.map((k) => LABELS[k]).join(", ")}. They are marked "Please check".`;
     unsure.hidden = false;
   } else unsure.hidden = true;
-  $("confirm-intro").hidden = false; $("results").hidden = true;
+  $("confirm-intro").hidden = false; $("results").hidden = true; $("fields").classList.remove("folded");
   clear("check-error");
   show("work"); setStep("confirm");
   $("run").textContent = "Run the check";
@@ -240,7 +240,7 @@ async function runCheck(ev) {
 
 // ---------- results
 function renderResult(r) {
-  $("confirm-intro").hidden = true; $("results").hidden = false;
+  $("confirm-intro").hidden = true; $("results").hidden = false; $("fields").classList.add("folded");
   const v = $("verdict");
   v.className = `verdict ${r.verdict.ok ? "ok" : "bad"}`;
   $("verdict-head").textContent = r.verdict.headline;
@@ -281,13 +281,13 @@ function renderResult(r) {
 
   const paf = $("paf"); paf.replaceChildren();
   for (const item of r.paf) {
-    const li = el("li", item.filled ? "filled" : "");
+    const li = el("li");
     li.append(el("span", "box"));
     const body = el("div");
     const t = el("p", "paf-item", item.item);
     if (!item.required) t.append(el("span", "paf-opt", " (only if it applies)"));
     body.append(t);
-    if (item.filled) body.append(el("p", "paf-filled", item.filled));
+    if (item.filled) { const f = el("p", "paf-filled"); f.append(el("span", "tag", "From your filing"), ` ${item.filled}`); body.append(f); }
     body.append(el("p", "paf-rule", item.rule));
     li.append(body); paf.append(li);
   }
@@ -326,6 +326,7 @@ async function boot() {
   $("fields").addEventListener("input", (e) => e.target.closest(".field.unsure")?.classList.add("confirmed"));
   $("f-worksite_state").addEventListener("change", (e) => { $("f-worksite_county").value = ""; loadCounties(e.target.value); });
   $("download").addEventListener("click", download);
+  $("unfold").addEventListener("click", () => { $("fields").classList.remove("folded"); $("f-employer").focus(); });
   $("restart").addEventListener("click", () => { show("file"); setStep("file"); clear("file-error"); window.scrollTo({ top: 0 }); });
 
   try {

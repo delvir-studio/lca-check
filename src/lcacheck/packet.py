@@ -123,12 +123,10 @@ def build(fields: dict, result: dict, today: date | None = None) -> bytes:
                                "the last day any H-1B worker is employed under this LCA. (20 CFR 655.760)", 10, rgb=MUTED) - 14
     for item in result["paf"]:
         p2.box(M, y - 2, 10)
-        if item["filled"]:
-            p2.line(M + 2, y + 3, M + 4.5, y, ACCENT, 1.4); p2.line(M + 4.5, y, M + 9, y + 7, ACCENT, 1.4)
         y = p2.para(M + 20, y, item["item"] + ("" if item["required"] else " (only if it applies)"), 10.5, W - 2 * M - 20, True)
         y = p2.para(M + 20, y + 2, item["rule"], 8, rgb=MUTED)
         if item["filled"]:
-            y = p2.para(M + 20, y, item["filled"], 9, W - 2 * M - 20, rgb=ACCENT)
+            y = p2.para(M + 20, y, "From your filing: " + item["filled"], 9, W - 2 * M - 20, rgb=ACCENT)
         p2.line(M, y + 4, W - M, y + 4)
         y -= 12
     return _pdf([p1, p2])

@@ -141,7 +141,7 @@ def run_check(raw: dict) -> dict:
     if res["wage"] and res["wage"]["passes"] in (True, "True") and not errors:
         verdict = {"ok": True, "headline": "The offered wage meets the floor",
                    "detail": "Pay is at or above the prevailing wage for this job, place and level."
-                             + (" Review the notes below." if res["flags"] else " No problems found.")}
+                             + (" Review the notes, then finish your public file." if res["flags"] else " Next, finish your public file.")}
     elif res["wage"] and res["wage"]["passes"] in (True, "True"):
         verdict = {"ok": False, "headline": "Pay meets the floor, but fix the items below",
                    "detail": "The wage is fine. Other parts of the filing need a fix before you file."}

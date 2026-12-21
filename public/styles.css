@@ -175,8 +175,9 @@ legend { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: up
 .paf { list-style: none; margin: var(--s4) 0 0; padding: 0; }
 .paf li { display: grid; grid-template-columns: 24px 1fr; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--rule); }
 .paf .box { width: 18px; height: 18px; border: 1.5px solid var(--ink-2); border-radius: 3px; margin-top: 3px; position: relative; }
-.paf li.filled .box { background: var(--green); border-color: var(--green); }
-.paf li.filled .box::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.tag { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .04em; color: var(--green); background: var(--green-soft); padding: 3px 6px; border-radius: 3px; margin-right: 4px; vertical-align: 1px; }
+.num-hint { font-size: 13px; color: var(--muted); }
+#unfold { display: none; margin: 0 0 var(--s2); }
 .paf-item { font-weight: 600; }
 .paf-opt { font-weight: 400; color: var(--muted); }
 .paf-filled { font-size: 14px; color: var(--green-2); margin-top: 2px; overflow-wrap: anywhere; }
@@ -197,7 +198,7 @@ legend { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: up
 .doc ul { padding-left: 20px; }
 .doc .meta { color: var(--muted); font-size: 14px; margin-bottom: var(--s5); }
 .doc address { font-style: normal; color: var(--ink-2); margin-bottom: var(--s3); }
-.notfound { text-align: center; padding: var(--s8) 0; }
+.notfound { text-align: center; padding: 120px 0 var(--s8); }
 .notfound h1 { margin-bottom: var(--s3); }
 .notfound p { color: var(--muted); margin-bottom: var(--s5); }
 .btn-link { display: inline-block; text-decoration: none; }
@@ -206,6 +207,8 @@ legend { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: up
 @media (max-width: 900px) {
   .grid-file, .grid-work { grid-template-columns: 1fr; }
   .form { position: static; }
+  .form.folded fieldset, .form.folded #run, .form.folded #check-error { display: none; }
+  .form.folded #unfold { display: block; }
   .facts { grid-template-columns: 1fr; gap: var(--s3); }
   .foot-note { margin-left: 0; }
 }
