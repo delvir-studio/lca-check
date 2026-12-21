@@ -23,5 +23,9 @@
     "prevailing_yearly": "143249.60",
     "passes": true,
     "flags": []
+  },
+  "confidence": {
+    "offered_wage": 0.66,
+    "wage_unit": 0.72
   }
 }

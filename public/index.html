@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCA Check: check an H-1B wage filing before you file</title>
+<meta name="description" content="Upload a Labor Condition Application. See if the pay meets the prevailing wage, what to fix, and what goes in the public access file.">
+<meta property="og:title" content="LCA Check">
+<meta property="og:description" content="See if an H-1B filing's pay meets the prevailing wage, what to fix, and what goes in the public access file.">
+<meta property="og:image" content="/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f5f2ea">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/app.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the main content</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="/" aria-label="LCA Check home"><span class="seal" aria-hidden="true"></span>LCA Check</a>
+    <ol class="steps" aria-label="Steps">
+      <li data-step="file" aria-current="step"><span>1</span> File</li>
+      <li data-step="confirm"><span>2</span> Confirm</li>
+      <li data-step="results"><span>3</span> Results</li>
+      <li data-step="paf"><span>4</span> Public file</li>
+    </ol>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <section id="stage-file" class="stage" aria-labelledby="h-file">
+    <div class="intro">
+      <p class="kicker">H-1B Labor Condition Application</p>
+      <h1 id="h-file">Check the wage on your filing before you file it.</h1>
+      <p class="lede">Add your LCA. We check the pay against the official prevailing wage. You see what to fix and what goes in your public access file.</p>
+    </div>
+
+    <div class="grid-file">
+      <div class="drop" id="drop">
+        <input type="file" id="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" class="sr-only">
+        <label for="file" class="drop-label">
+          <span class="drop-icon" aria-hidden="true"></span>
+          <span class="drop-title">Drop your filing here</span>
+          <span class="drop-sub">or <u>choose a file</u> &middot; PDF, JPG or PNG, up to 10 MB</span>
+        </label>
+        <p class="drop-note">A phone photo works. Keep the whole page in view.</p>
+      </div>
+
+      <aside class="samples" aria-labelledby="h-samples">
+        <h2 id="h-samples">No file handy? Try a sample.</h2>
+        <p class="muted small">Made-up employers. Real wage tables.</p>
+        <ul id="sample-list" class="sample-list"></ul>
+      </aside>
+    </div>
+
+    <div id="file-error" class="alert alert-error" role="alert" hidden></div>
+
+    <dl class="facts">
+      <div><dt>Wage tables</dt><dd id="fact-tables">U.S. Department of Labor, OFLC, July 1, 2026 to June 30, 2027</dd></div>
+      <div><dt>Your file</dt><dd>Read once, then dropped. We keep no copy.</dd></div>
+      <div><dt>Cost</dt><dd>Free to use.</dd></div>
+    </dl>
+  </section>
+
+  <section id="stage-loading" class="stage" hidden aria-live="polite" aria-labelledby="h-loading">
+    <div class="loading">
+      <div class="sheet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h2 id="h-loading">Reading your filing</h2>
+      <p id="loading-msg" class="muted">Getting the pages ready.</p>
+    </div>
+  </section>
+
+  <section id="stage-work" class="stage" hidden>
+    <div id="notice" class="alert alert-info" role="status" hidden></div>
+    <div class="grid-work">
+      <div class="col-main">
+        <div id="confirm-intro" class="panel">
+          <p class="kicker">Step 2</p>
+          <h2>Check what we read</h2>
+          <p id="confirm-text" class="muted">Look over the details from the filing. Fix anything that is wrong, then run the check.</p>
+          <p id="unsure-text" class="unsure-text" hidden></p>
+        </div>
+
+        <div id="results" hidden>
+          <div id="verdict" class="verdict" tabindex="-1">
+            <p class="kicker">Result</p>
+            <h2 id="verdict-head"></h2>
+            <p id="verdict-detail"></p>
+          </div>
+
+          <section class="panel" aria-labelledby="h-wage" id="wage-panel">
+            <h3 id="h-wage">Pay compared with the floor</h3>
+            <div class="compare">
+              <div class="num-block">
+                <p class="num-label">Offered</p>
+                <p class="num" id="offered-year"></p>
+                <p class="num-sub" id="offered-sub"></p>
+                <p class="src">From your filing<span id="offered-src"></span></p>
+              </div>
+              <div class="num-block">
+                <p class="num-label">Prevailing wage</p>
+                <p class="num" id="pw-year"></p>
+                <p class="num-sub" id="pw-sub"></p>
+                <p class="src" id="pw-src"></p>
+              </div>
+            </div>
+            <div class="bar" aria-hidden="true"><span class="bar-pw" id="bar-pw"></span><span class="bar-off" id="bar-off"></span></div>
+            <p class="small muted" id="unit-note"></p>
+          </section>
+
+          <section class="panel" aria-labelledby="h-flags">
+            <h3 id="h-flags">What to fix</h3>
+            <p id="no-flags" class="ok-line" hidden>Nothing to fix. Every check passed.</p>
+            <ol id="flags" class="flags"></ol>
+          </section>
+
+          <section class="panel" aria-labelledby="h-paf" id="paf-panel">
+            <p class="kicker">Step 4</p>
+            <h3 id="h-paf">Your public access file</h3>
+            <p class="muted">Have this file ready within one working day after you file. Keep it for one year after the last H-1B worker on this filing leaves.</p>
+            <ul id="paf" class="paf"></ul>
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="download">Download the packet (PDF)</button>
+              <span class="small muted">Wage memo filled in, plus this checklist.</span>
+            </div>
+            <div id="download-error" class="alert alert-error" role="alert" hidden></div>
+          </section>
+
+          <p class="legal-note">This is a check, not legal advice. The official tables and your counsel have the final word.</p>
+        </div>
+      </div>
+
+      <form id="fields" class="col-side panel form" novalidate aria-labelledby="h-fields">
+        <h2 id="h-fields" class="form-head">Details from the filing</h2>
+        <fieldset>
+          <legend>Employer and job</legend>
+          <div class="field" data-k="employer"><label for="f-employer">Employer</label><input id="f-employer" name="employer" autocomplete="off" maxlength="200"></div>
+          <div class="field" data-k="employer_type"><label for="f-employer_type">Employer type</label>
+            <select id="f-employer_type" name="employer_type"><option value="company">Company</option><option value="higher_ed">College, university or research nonprofit</option></select></div>
+          <div class="field" data-k="job_title"><label for="f-job_title">Job title</label><input id="f-job_title" name="job_title" autocomplete="off" maxlength="200"></div>
+          <div class="field" data-k="soc_code"><label for="f-soc_code">Job code (SOC)</label><input id="f-soc_code" name="soc_code" inputmode="numeric" placeholder="15-1252" maxlength="10"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Place of work</legend>
+          <div class="field" data-k="worksite_state"><label for="f-worksite_state">State</label><select id="f-worksite_state" name="worksite_state"><option value="">Pick a state</option></select></div>
+          <div class="field" data-k="worksite_county"><label for="f-worksite_county">County</label><input id="f-worksite_county" name="worksite_county" list="county-list" autocomplete="off" maxlength="120"><datalist id="county-list"></datalist></div>
+        </fieldset>
+        <fieldset>
+          <legend>Pay</legend>
+          <div class="field" data-k="wage_level"><label for="f-wage_level">Wage level</label>
+            <select id="f-wage_level" name="wage_level"><option value="">Pick a level</option><option>I</option><option>II</option><option>III</option><option>IV</option></select></div>
+          <div class="row2">
+            <div class="field" data-k="offered_wage"><label for="f-offered_wage">Offered wage</label><input id="f-offered_wage" name="offered_wage" inputmode="decimal" maxlength="14"></div>
+            <div class="field" data-k="wage_unit"><label for="f-wage_unit">Per</label>
+              <select id="f-wage_unit" name="wage_unit"><option value="">Pick</option><option value="hour">Hour</option><option value="week">Week</option><option value="biweekly">Two weeks</option><option value="month">Month</option><option value="year">Year</option></select></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Dates</legend>
+          <div class="row2">
+            <div class="field" data-k="begin_date"><label for="f-begin_date">Job begins</label><input type="date" id="f-begin_date" name="begin_date"></div>
+            <div class="field" data-k="end_date"><label for="f-end_date">Job ends</label><input type="date" id="f-end_date" name="end_date"></div>
+          </div>
+          <div class="field" data-k="filing_date"><label for="f-filing_date">Filing date</label><input type="date" id="f-filing_date" name="filing_date"></div>
+          <div class="row2">
+            <div class="field" data-k="notice_start"><label for="f-notice_start">Notice posted</label><input type="date" id="f-notice_start" name="notice_start"></div>
+            <div class="field" data-k="notice_end"><label for="f-notice_end">Notice taken down</label><input type="date" id="f-notice_end" name="notice_end"></div>
+          </div>
+        </fieldset>
+        <div id="check-error" class="alert alert-error" role="alert" hidden></div>
+        <button type="submit" class="btn btn-primary btn-block" id="run">Run the check</button>
+        <button type="button" class="btn btn-quiet btn-block" id="restart">Start over with another file</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p>&copy; 2026 Delvir Limited Liability Co.</p>
+    <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav>
+    <p class="foot-note">Not legal advice. Not affiliated with the U.S. Department of Labor.</p>
+  </div>
+</footer>
+</body>
+</html>

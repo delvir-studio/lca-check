@@ -25,5 +25,8 @@
     "flags": [
       "MISSING_WORKSITE"
     ]
+  },
+  "confidence": {
+    "worksite_county": 0.41
   }
 }

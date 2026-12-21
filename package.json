@@ -1,0 +1,17 @@
+{
+  "name": "lca-check",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Delvir Studio",
+  "type": "module",
+  "scripts": {
+    "vendor": "node tools/vendor.mjs",
+    "dev": "python3 tools/dev.py",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "pdfjs-dist": "^6.2.108"
+  }
+}
