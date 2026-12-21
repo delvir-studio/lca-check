@@ -15,10 +15,10 @@ export default defineConfig({
   reporter: [["list"]],
   use: { trace: "off", launchOptions },
   projects: [
-    { name: "nokey", testMatch: /nokey\.spec\.mjs/, use: { ...devices["Desktop Chrome"], launchOptions, baseURL: "http://127.0.0.1:8816" } },
+    { name: "nokey", testMatch: /nokey\.spec\.mjs/, use: { ...devices["Desktop Chrome"], launchOptions, baseURL: process.env.E2E_BASE_URL || "http://127.0.0.1:8816" } },
     { name: "live", testMatch: /live\.spec\.mjs/, use: { ...devices["Desktop Chrome"], launchOptions, baseURL: "http://127.0.0.1:8818" } },
   ],
-  webServer: [
+  webServer: process.env.E2E_BASE_URL ? [] : [
     { command: "python3 tools/dev.py 8816", url: "http://127.0.0.1:8816/api/meta", reuseExistingServer: false,
       env: { NEBIUS_API_KEY: "" } },
     { command: "python3 tools/mock_tf.py 8817 tests/e2e/mock-reply.json", port: 8817, reuseExistingServer: false },
