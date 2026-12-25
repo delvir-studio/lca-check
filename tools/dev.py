@@ -61,4 +61,5 @@ class Dev(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
+    ThreadingHTTPServer.request_queue_size = 128  # the default of 5 drops connections when several pages load at once
     ThreadingHTTPServer(("127.0.0.1", port), partial(Dev, directory=str(ROOT / "public"))).serve_forever()

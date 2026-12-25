@@ -1,0 +1,168 @@
+1
+00:00:00,500 --> 00:00:03,171
+An employer who hires on an H-1B visa must
+
+2
+00:00:03,171 --> 00:00:05,841
+pay at least the official prevailing wage.
+
+3
+00:00:05,841 --> 00:00:09,720
+Get one line of the filing wrong,
+and the pay can fall short.
+
+4
+00:00:10,820 --> 00:00:16,365
+Take this sample filing: a software
+developer in Richmond, Virginia,
+
+5
+00:00:16,365 --> 00:00:19,056
+at $110,000 a year.
+
+6
+00:00:19,056 --> 00:00:23,378
+The form says the floor is $100,838.40.
+
+7
+00:00:23,378 --> 00:00:24,520
+It looks fine.
+
+8
+00:00:25,610 --> 00:00:27,803
+This is LCA Check, live on the web.
+
+9
+00:00:27,803 --> 00:00:29,620
+We drop in the scan and wait.
+
+10
+00:00:30,070 --> 00:00:33,047
+This is the real wait:
+about ten seconds while
+
+11
+00:00:33,047 --> 00:00:35,700
+the page is read on Nebius Token Factory.
+
+12
+00:00:37,410 --> 00:00:41,039
+Every field is filled in, and
+one is marked "Please check".
+
+13
+00:00:41,039 --> 00:00:44,729
+Virginia has a Richmond city
+and a separate Richmond County.
+
+14
+00:00:44,729 --> 00:00:45,405
+So it asks.
+
+15
+00:00:45,405 --> 00:00:46,820
+The job is in the city.
+
+16
+00:00:48,110 --> 00:00:52,807
+The floor there is $116,646.40.
+
+17
+00:00:52,807 --> 00:00:58,129
+This offer is $6,646.40 a year short.
+
+18
+00:00:58,129 --> 00:01:00,530
+And it says what to do.
+
+19
+00:01:01,630 --> 00:01:04,907
+Pick the county instead, and
+the same pay meets the floor.
+
+20
+00:01:04,907 --> 00:01:07,450
+That is why it never
+guesses between the two.
+
+21
+00:01:11,830 --> 00:01:14,300
+A second sample, with
+a stamp across the pay.
+
+22
+00:01:18,500 --> 00:01:21,288
+It still reads $40 an hour.
+
+23
+00:01:21,288 --> 00:01:24,960
+The floor is $39.88, so this one passes.
+
+24
+00:01:26,300 --> 00:01:30,782
+Then the public access file every
+H-1B employer must keep: a checklist,
+
+25
+00:01:30,782 --> 00:01:34,190
+and a packet to download with
+the wage memo filled in.
+
+26
+00:01:40,800 --> 00:01:42,610
+Here is how it uses Nebius.
+
+27
+00:01:42,610 --> 00:01:46,900
+Page images go from our server
+straight to Nebius Token Factory.
+
+28
+00:01:47,350 --> 00:01:51,023
+There, NVIDIA's Nemotron
+3.5 Super VL reads them
+
+29
+00:01:51,023 --> 00:01:54,390
+and returns 15 fields
+under a strict schema.
+
+30
+00:01:54,840 --> 00:01:56,940
+The model never decides the result.
+
+31
+00:01:56,940 --> 00:02:01,560
+Our own code checks the fields against
+the Department of Labor's wage tables.
+
+32
+00:02:02,960 --> 00:02:07,741
+On 17 synthetic test filings,
+99.6% of the fields were right,
+
+33
+00:02:07,741 --> 00:02:10,170
+and every wage verdict matched.
+
+34
+00:02:10,620 --> 00:02:15,630
+We have not tested a real certified filing
+yet, which is why you confirm each field.
+
+35
+00:02:16,940 --> 00:02:19,301
+Reading one cost about a third of a cent.
+
+36
+00:02:19,301 --> 00:02:21,950
+And your file is not
+stored after the request.
+
+37
+00:02:23,250 --> 00:02:23,911
+LCA Check.
+
+38
+00:02:23,911 --> 00:02:25,960
+Check the wage before you file.

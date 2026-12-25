@@ -6,12 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from lcacheck import extraction, packet, web
+import pictures
+from lcacheck import extraction, limits, packet, web
 
 ROOT = Path(__file__).parents[1]
 PUBLIC = ROOT / "public"
 FIX = json.loads((ROOT / "fixtures" / "lca-06.json").read_text())["extracted"]
-PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
+PNG = pictures.png(400, 520)
 
 
 def call(method, path, body=None, query=None, ip="198.51.100.1"):
@@ -24,7 +25,7 @@ def call(method, path, body=None, query=None, ip="198.51.100.1"):
 def _reset(monkeypatch):
     monkeypatch.delenv("NEBIUS_API_KEY", raising=False)
     monkeypatch.delenv("NEBIUS_BASE_URL", raising=False)
-    web.reset_limits()
+    limits.reset()
 
 
 # --- routes
@@ -81,10 +82,11 @@ def test_upstream_failure_is_502_without_details(monkeypatch):
 
 def test_rate_limit_per_address(monkeypatch):
     monkeypatch.setenv("NEBIUS_API_KEY", "k")
+    monkeypatch.setenv("NEBIUS_DAILY_READS", "100")
     monkeypatch.setattr(extraction.TokenFactoryExtractor, "extract_pages", lambda self, pages, timeout: ({}, {}))
     body = {"pages": [{"mime": "image/png", "data": base64.b64encode(PNG).decode()}]}
-    codes = [call("POST", "/api/extract", body, ip="203.0.113.5")[0] for _ in range(web.RATE_PER_IP[0] + 1)]
-    assert codes[:-1] == [200] * web.RATE_PER_IP[0] and codes[-1] == 429
+    codes = [call("POST", "/api/extract", body, ip="203.0.113.5")[0] for _ in range(limits.BURST[0] + 1)]
+    assert codes[:-1] == [200] * limits.BURST[0] and codes[-1] == 429
     assert call("POST", "/api/extract", body, ip="203.0.113.6")[0] == 200
 
 
@@ -211,7 +213,7 @@ def test_terms_carry_required_clauses():
 def test_privacy_matches_the_code():
     p = PAGES["privacy.html"]
     assert f"Up to {web.MAX_PAGES} page images" in p
-    assert f"{web.RATE_PER_IP[1] // 60} minutes" in p
+    assert f"{limits.BURST[1] // 60} minutes" in p
     for clause in ["do not sell", "GDPR", "under 13", "no more than 30 days", "No system is perfectly secure",
                    "Legal requests", "Business transfer", "standard contractual clauses", "a Wyoming limited liability company",
                    "No cookies", "Hosting and content delivery (United States)"]:

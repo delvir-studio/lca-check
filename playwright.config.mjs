@@ -23,6 +23,6 @@ export default defineConfig({
       env: { NEBIUS_API_KEY: "" } },
     { command: "python3 tools/mock_tf.py 8817 tests/e2e/mock-reply.json", port: 8817, reuseExistingServer: false },
     { command: "python3 tools/dev.py 8818", url: "http://127.0.0.1:8818/api/meta", reuseExistingServer: false,
-      env: { NEBIUS_API_KEY: "test-key", NEBIUS_BASE_URL: "http://127.0.0.1:8817/v1/" } },
+      env: { NEBIUS_API_KEY: "test-key", NEBIUS_DAILY_READS: "1000", NEBIUS_BASE_URL: "http://127.0.0.1:8817/v1/" } },
   ],
 });

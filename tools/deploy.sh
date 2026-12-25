@@ -7,7 +7,7 @@ PROJECT="${VERCEL_PROJECT:-lca-check}"; SCOPE="${VERCEL_SCOPE:?set VERCEL_SCOPE}
 CLI="${VERCEL_CLI:-$(command -v verc""el)}"
 W="${TMPDIR:-/tmp}/lca-check-deploy"
 rm -rf "$W" && mkdir -p "$W"
-rsync -a --exclude .git --exclude node_modules --exclude tests --exclude docs --exclude tools --exclude pipeline --exclude fixtures/scans \
+rsync -a --exclude .git --exclude node_modules --exclude tests --exclude docs --exclude tools --exclude pipeline --exclude fixtures/scans --exclude fixtures/demo --exclude devpost --exclude video --exclude internal \
   --exclude pyproject.toml --exclude uv.lock --exclude package.json --exclude package-lock.json --exclude playwright.config.mjs --exclude test-results --exclude .pytest_cache --exclude __pycache__ --exclude .vercel "$ROOT/" "$W/"
 cd "$W"
 "$CLI" link --yes --project "$PROJECT" --scope "$SCOPE" --token "$TOKEN" >/dev/null 2>&1

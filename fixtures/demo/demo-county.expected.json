@@ -1,0 +1,23 @@
+{
+  "id": "demo-county",
+  "description": "County printed as Richmond, which is two places in Virginia; the wage written on the form is the other one's",
+  "note": "Synthetic. Made-up employer, address and numbers. Not part of the accuracy set in fixtures/scans.",
+  "render": {"seed": 21, "dpi": 150, "rotate": 0.8, "blur": 0.5, "noise": 14, "jpeg": 70, "shade": 25, "street": "900 Example Street", "city": "Richmond 00000", "printed_wage_place": "Richmond County"},
+  "expected": {
+    "employer": "Example Riverbend Software Inc.",
+    "employer_type": "company",
+    "job_title": "Software Developer",
+    "soc_code": "15-1252",
+    "worksite_address": "900 Example Street, Richmond, VA 00000",
+    "worksite_state": "VA",
+    "worksite_county": "Richmond",
+    "wage_level": "II",
+    "offered_wage": 110000,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

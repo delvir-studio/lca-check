@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from lcacheck import advice, extraction, rules, wages, web
+import pictures
+from lcacheck import advice, extraction, limits, rules, wages, web
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -20,7 +21,7 @@ import mock_tf  # noqa: E402
 
 REPLY = json.loads((ROOT / "tests/e2e/mock-reply.json").read_text())
 FIX = json.loads((ROOT / "fixtures/lca-01.json").read_text())["extracted"]
-PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
+PNG = pictures.png(400, 520)
 PAGE = {"mime": "image/png", "data": base64.b64encode(PNG).decode()}
 
 
@@ -275,7 +276,7 @@ def mock(monkeypatch):
     monkeypatch.setenv("NEBIUS_API_KEY", "test-key")
     monkeypatch.setenv("NEBIUS_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1/")
     monkeypatch.setattr(extraction, "BACKOFF", (0.01, 0.02))
-    web.reset_limits()
+    limits.reset()
     yield server
     server.shutdown()
     server.server_close()
@@ -295,7 +296,7 @@ def test_readable_replies(mock, mode, calls):
     ("null", "empty_reply", 502, 1), ("empty", "empty_reply", 502, 1), ("length", "cut_short", 502, 1), ("length_complete", "cut_short", 502, 1),
     ("wrong_shape", "wrong_shape", 502, 1), ("missing_key", "wrong_shape", 502, 1), ("truncated", "unclear", 502, 1), ("length_thinking", "cut_short", 502, 1),
     ("draft_then_other", "unclear", 502, 1), ("draft_then_broken", "unclear", 502, 1), ("draft_then_short", "unclear", 502, 1), ("nested", "unclear", 502, 1), ("prose", "no_json", 502, 1),
-    ("not_json", "bad_reply", 502, 1), ("no_choices", "bad_reply", 502, 1), ("always_400", "refused", 502, 1), ("auth", "refused", 502, 1),
+    ("not_json", "bad_reply", 502, 1), ("no_choices", "bad_reply", 502, 1), ("always_400", "refused", 502, 1), ("auth", "account", 503, 1), ("no_credit", "account", 503, 1), ("no_credit_403", "account", 503, 1),
     ("busy", "busy", 503, 3), ("error_500", "service_error", 502, 3), ("error_503", "service_error", 502, 3)])
 def test_failed_replies_have_a_plain_message_and_a_logged_reason(mock, caplog, mode, reason, status, calls):
     mock.mode = mode
@@ -355,7 +356,7 @@ def test_limits_fit_the_host():
 def test_unreachable_service_has_its_own_message(monkeypatch):
     monkeypatch.setenv("NEBIUS_API_KEY", "k")
     monkeypatch.setenv("NEBIUS_BASE_URL", "http://127.0.0.1:9/v1/")
-    web.reset_limits()
+    limits.reset()
     s, j = post("/api/extract", {"pages": [PAGE]})
     assert s == 502 and j["message"] == web.READ_ERRORS["unreachable"][1]
 
@@ -363,6 +364,7 @@ def test_unreachable_service_has_its_own_message(monkeypatch):
 def test_every_reason_has_its_own_message():
     src = Path(extraction.__file__).read_text()
     reasons = {r for call in re.findall(r"ReadError\((.*)\)", src) for r in re.findall(r'"([a-z_]+)"', call)} - {"reason"}
+    reasons |= {r for r, _ in extraction._ERROR_TEXT} | {"refused", "service_error"}  # from error_reason
     assert reasons == set(web.READ_ERRORS)
     messages = [m for _, m in web.READ_ERRORS.values()]
     assert len(set(messages)) == len(messages)

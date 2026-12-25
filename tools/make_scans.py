@@ -179,8 +179,9 @@ def section_f(p: Page, x: dict, r: dict):
           (1, "To (optional)", cash(r.get("wage_to")), None))
     p.checks("5a. Per:", UNIT_LABELS, unit, "wage_unit")
     prevailing, per = "", "year"
-    if x["worksite_county"] and x["wage_level"]:
-        pw = wages.prevailing_wage(x["soc_code"], x["wage_level"], state=x["worksite_state"], place=x["worksite_county"],
+    looked_up = r.get("printed_wage_place", x["worksite_county"])  # the place whose wage the made-up employer wrote down
+    if looked_up and x["wage_level"]:
+        pw = wages.prevailing_wage(x["soc_code"], x["wage_level"], state=x["worksite_state"], place=looked_up,
                                    table="acwia" if x["employer_type"] == "higher_ed" else "all_industries")
         per = "hour" if unit == "hour" else "year"
         prevailing = cash(pw.hourly if per == "hour" else pw.yearly)

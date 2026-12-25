@@ -2,6 +2,7 @@
 const MAX_FILE = 10 * 1024 * 1024;
 const MAX_PAGES = 6;
 const PAGE_BUDGET = 1_400_000; // bytes per page image
+const PAGE_AREA = 1240 * 1600; // pixels per PDF page: a Letter page at 1600 high
 const BODY_BUDGET = 4_000_000; // base64 bytes for the whole request
 const TYPES = { "application/pdf": "pdf", "image/jpeg": "image", "image/png": "image" };
 const FIELDS = ["employer", "employer_type", "job_title", "soc_code", "worksite_state", "worksite_county", "wage_level",
@@ -36,6 +37,7 @@ async function api(path, body) {
   if (!res.ok) {
     let msg = "Something went wrong. Please try again.";
     try { msg = (await res.json()).message || msg; } catch { /* keep default */ }
+    if (res.status === 429 && msg.startsWith("Something")) msg = "Too many requests in a short time. Please wait a few minutes."; // the host's own limit sends no message
     if (res.status === 413) msg = "That file is too large. Try a smaller scan or fewer pages.";
     const err = new Error(msg); err.status = res.status; throw err;
   }
@@ -54,6 +56,10 @@ function setStep(step) {
   });
 }
 function fail(box, message) { const b = $(box); b.textContent = message; b.hidden = false; }
+function failFile(message) { // back at the start, with the reason in view and read out
+  show("file"); fail("file-error", message);
+  const b = $("file-error"); b.focus({ preventScroll: true }); b.scrollIntoView({ block: "center" });
+}
 function clear(box) { const b = $(box); b.textContent = ""; b.hidden = true; }
 
 // ---------- file checks and page images
@@ -111,7 +117,7 @@ async function pagesFrom(file, kind, progress) {
       progress(`Getting page ${i} of ${n} ready.`);
       const page = await doc.getPage(i);
       const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(2.2, 1600 / Math.max(base.width, base.height));
+      const scale = Math.min(2.2, 1600 / Math.max(base.width, base.height), Math.sqrt(PAGE_AREA / (base.width * base.height)));
       const vp = page.getViewport({ scale });
       const c = document.createElement("canvas");
       c.width = Math.round(vp.width); c.height = Math.round(vp.height);
@@ -143,17 +149,17 @@ async function read(body, label) {
   clear("file-error");
   show("loading"); $("loading-msg").textContent = label;
   try {
-    const data = await (await api("/api/extract", body)).json();
+    const data = await (await api(body.sample ? "/api/sample" : "/api/extract", body)).json();
     openWork(data);
   } catch (e) {
-    show("file"); fail("file-error", e.message);
+    failFile(e.message);
   }
 }
 
 async function onFile(file) {
   clear("file-error");
   const problem = await checkFile(file);
-  if (problem) { fail("file-error", problem); return; }
+  if (problem) { failFile(problem); return; }
   const kind = TYPES[await sniff(file)];
   show("loading"); $("loading-msg").textContent = "Getting the pages ready.";
   let pages, count;
@@ -161,9 +167,9 @@ async function onFile(file) {
     ({ pages, count } = await pagesFrom(file, kind, (m) => { $("loading-msg").textContent = m; }));
   } catch (e) {
     console.warn("open failed", e?.name);
-    show("file"); fail("file-error", "We could not open that file. If it has a password, remove it and try again."); return;
+    failFile("We could not open that file. If it has a password, remove it and try again."); return;
   }
-  if (!pages.length) { show("file"); fail("file-error", "That file is too large to send. Try a smaller scan."); return; }
+  if (!pages.length) { failFile("That file is too large to send. Try a smaller scan."); return; }
   await read({ pages, pages_total: count }, pages.length < count ? `Reading the first ${pages.length} of ${count} pages.` : pages.length > 1 ? `Reading ${pages.length} pages.` : "Reading the page.");
 }
 

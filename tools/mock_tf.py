@@ -11,7 +11,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MODES = ("ok", "fenced", "chatty", "reasoning", "thinking", "same_twice", "parts", "null", "empty", "length", "length_complete", "length_thinking", "no_schema",
-         "always_400", "auth", "busy", "error_500", "error_503", "wrong_shape", "missing_key", "truncated", "draft_then_other", "draft_then_broken", "draft_then_short", "nested", "prose",
+         "always_400", "auth", "no_credit", "no_credit_403", "busy", "error_500", "error_503", "wrong_shape", "missing_key", "truncated", "draft_then_other", "draft_then_broken", "draft_then_short", "nested", "prose",
          "not_json", "no_choices", "slow", "slow_500", "slow_no_schema", "drip")
 
 
@@ -62,6 +62,8 @@ def make_server(port: int, reply: dict, mode: str = "ok") -> ThreadingHTTPServer
                 time.sleep(0.6)
             if mode.endswith("no_schema") and strict:
                 return self.reply(400, b'{"error": {"message": "response_format json_schema is not supported"}}')
+            if mode in ("no_credit", "no_credit_403"):
+                return self.reply(402 if mode == "no_credit" else 403, b'{"detail": "Insufficient balance SECRET-DETAIL"}')
             status = {"auth": 401, "slow_500": 500, "slow_no_schema": 500, "busy": 429, "error_500": 500, "error_503": 503}.get(mode)
             if status:
                 return self.reply(status, b'{"error": "SECRET-DETAIL"}')

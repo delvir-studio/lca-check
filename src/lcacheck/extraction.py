@@ -320,6 +320,8 @@ def _reply_text(raw: bytes) -> str:
         content, finish = choice["message"].get("content"), choice.get("finish_reason")
     except (ValueError, KeyError, IndexError, TypeError, AttributeError, RecursionError):
         raise ReadError("bad_reply") from None
+    if finish == "content_filter":
+        raise ReadError("content")
     if finish == "length":  # cut off: anything complete in it may be a draft
         raise ReadError("cut_short")
     if isinstance(content, list):
@@ -329,16 +331,49 @@ def _reply_text(raw: bytes) -> str:
     return content
 
 
+# What the service's error text says, for a status that can mean several things. Links are taken out first: a busy
+# reply may point to a billing page. The text itself is never shown or logged.
+_ERROR_TEXT = tuple((reason, re.compile(words)) for reason, words in (
+    ("account", r"insufficient[ _](funds|balance|credits?|quota)|negative balance|balance (is |was )?(negative|too low|exhausted|depleted|used up)"
+                r"|(out of|no( more| remaining)?) credits?\b|credits? (is |are |have been |has been )?(exhausted|depleted|used up|run out|expired)"
+                r"|exceeded your current quota|payment[ _]required|account (is |has been )?(suspended|on hold|disabled)"),
+    ("busy", r"rate[ _-]?limit|too many requests|per (second|minute|hour)\b|try again (later|in )|overloaded|capacity"),
+    ("account", r"quota (is |was |has been )?(exceeded|exhausted|used up)|exceeded (your |the )?quota"),
+    ("content", r"content[ _-]?(policy|filter|management|moderation|safety)|safety (policy|filter|system)|usage polic|moderation|was flagged"
+                r"|violat\w+ .{0,40}polic|(cannot|can't|unable to|refuse to) process this (image|content|document)"),
+))
+_LINK = re.compile(r"(https?://|www\.)[^\s\"'<>)\\]+")
+
+
+def error_reason(status: int, raw: bytes) -> str:
+    """Why the service said no: account (no credit, or on hold), busy, content (it will not read this file), service_error or refused."""
+    if status >= 500:
+        return "service_error"
+    if status in (401, 402):
+        return "account"
+    text = _LINK.sub(" ", " ".join(raw.decode("utf-8", "replace").lower().split()))
+    said = next((reason for reason, words in _ERROR_TEXT if words.search(text)), None)
+    if status == 429:
+        return "account" if said == "account" else "busy"
+    return said if said in ("account", "content") else "refused"
+
+
+# These failures come from the file, not from the service.
+FILE_FAULT = frozenset({"empty_reply", "cut_short", "no_json", "unclear", "wrong_shape", "content"})
+
+
 class TokenFactoryExtractor:
     """Nebius Token Factory, called directly. Images only; rasterize PDFs first (see docs/PROBE.md)."""
 
-    def __init__(self, api_key: str | None = None, model: str = MODEL, base_url: str | None = None):
+    def __init__(self, api_key: str | None = None, model: str = MODEL, base_url: str | None = None, may_retry=lambda: True):
         self.api_key = api_key or os.environ.get("NEBIUS_API_KEY")
         if not self.api_key:
             raise MissingKey("Set NEBIUS_API_KEY to use the Token Factory reader.")
         override = os.environ.get("NEBIUS_BASE_URL", "")  # tests point this at a local mock
         if not base_url and (override.startswith("https://") or override.startswith("http://127.0.0.1:")):
             base_url = override
+        self.requests = 0  # sent so far
+        self.may_retry = may_retry  # asked before every request after the first, so each one is counted
         self.model, self.base_url = model, (base_url or BASE_URL).rstrip("/") + "/"
 
     def pages_body(self, pages: list[tuple[bytes, str]]) -> dict:
@@ -374,22 +409,27 @@ class TokenFactoryExtractor:
         """Send, with bounded retries: busy or failing service, and one plain request if the strict format is refused."""
         deadline, retries = time.monotonic() + timeout, 0
         while True:
+            self.requests += 1
             status, raw = self._send(body, deadline - time.monotonic())
             if status == 200:
                 return raw
             refused = b"response_format" in raw or b"json_schema" in raw
             left, enough = deadline - time.monotonic(), min(MIN_TRY_SECONDS, timeout / 2)
+            reason = error_reason(status, raw)
+            if reason in ("account", "content"):
+                raise ReadError(reason, status)
             if status in (400, 422) and "response_format" in body and refused and left >= enough:
+                if not self.may_retry():
+                    raise ReadError("day", status)
                 log.warning("read_retry reason=format_refused status=%d", status)
                 body = {k: v for k, v in body.items() if k != "response_format"}  # the prompt already asks for JSON only
                 continue
-            if status == 429 or status >= 500:
-                if retries < MAX_RETRIES and left - BACKOFF[retries] >= enough:
+            if reason in ("busy", "service_error"):
+                if retries < MAX_RETRIES and left - BACKOFF[retries] >= enough and self.may_retry():
                     time.sleep(BACKOFF[retries])
                     retries += 1
                     continue
-                raise ReadError("busy" if status == 429 else "service_error", status)
-            raise ReadError("refused", status)
+            raise ReadError(reason, status)
 
     def extract_pages(self, pages: list[tuple[bytes, str]], timeout: float = TOTAL_SECONDS) -> tuple[dict, dict]:
         """Read page images; return (fields, confidence) after validation. Raises ReadError."""

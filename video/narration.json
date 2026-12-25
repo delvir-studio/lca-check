@@ -1,0 +1,23 @@
+{
+ "voice": "af_heart (Kokoro-82M, on device, Apache-2.0), speed 1.06",
+ "note": "tts = text sent to the voice (respellings for pronunciation); text = caption text. tests/test_submission.py checks every number.",
+ "lines": [
+  {"id": "hook", "scene": "hook", "text": "An employer who hires on an H-1B visa must pay at least the official prevailing wage. Get one line of the filing wrong, and the pay can fall short.", "tts": "An employer who hires on an H one B visa must pay at least the official prevailing wage. Get one line of the filing wrong, and the pay can fall short."},
+  {"id": "doc", "scene": "doc", "text": "Take this sample filing: a software developer in Richmond, Virginia, at $110,000 a year. The form says the floor is $100,838.40. It looks fine.", "tts": "Take this sample filing: a software developer in Richmond, Virginia, at one hundred ten thousand dollars a year. The form says the floor is one hundred thousand, eight hundred thirty-eight dollars, and forty cents. It looks fine."},
+  {"id": "read1", "scene": "read", "text": "This is LCA Check, live on the web. We drop in the scan and wait.", "tts": "This is LCA Check, live on the web. We drop in the scan, and wait."},
+  {"id": "read2", "scene": "read", "text": "This is the real wait: about ten seconds while the page is read on Nebius Token Factory.", "tts": "This is the real wait: about ten seconds, while the page is read on Nebbius Token Factory."},
+  {"id": "confirm", "scene": "confirm", "text": "Every field is filled in, and one is marked \"Please check\". Virginia has a Richmond city and a separate Richmond County. So it asks. The job is in the city.", "tts": "Every field is filled in, and one is marked, please check. Virginia has a Richmond city, and a separate Richmond County. So it asks. The job is in the city."},
+  {"id": "below", "scene": "below", "text": "The floor there is $116,646.40. This offer is $6,646.40 a year short. And it says what to do.", "tts": "The floor there is one hundred sixteen thousand, six hundred forty-six dollars, and forty cents. This offer is six thousand, six hundred forty-six dollars, and forty cents a year short. And it says what to do."},
+  {"id": "rural", "scene": "rural", "text": "Pick the county instead, and the same pay meets the floor. That is why it never guesses between the two."},
+  {"id": "stamp1", "scene": "stamp", "text": "A second sample, with a stamp across the pay."},
+  {"id": "stamp2", "scene": "second", "text": "It still reads $40 an hour. The floor is $39.88, so this one passes.", "tts": "It still reads forty dollars an hour. The floor is thirty-nine dollars and eighty-eight cents, so this one passes."},
+  {"id": "packet", "scene": "packet", "text": "Then the public access file every H-1B employer must keep: a checklist, and a packet to download with the wage memo filled in.", "tts": "Then the public access file every H one B employer must keep: a checklist, and a packet to download with the wage memo filled in."},
+  {"id": "neb1", "scene": "nebius", "text": "Here is how it uses Nebius. Page images go from our server straight to Nebius Token Factory.", "tts": "Here is how it uses Nebbius. Page images go from our server, straight to Nebbius Token Factory."},
+  {"id": "neb2", "scene": "nebius", "text": "There, NVIDIA's Nemotron 3.5 Super VL reads them and returns 15 fields under a strict schema.", "tts": "There, N-vidia's Nemotron three point five Super V L reads them, and returns fifteen fields under a strict schema."},
+  {"id": "neb3", "scene": "nebius", "text": "The model never decides the result. Our own code checks the fields against the Department of Labor's wage tables."},
+  {"id": "acc1", "scene": "accuracy", "text": "On 17 synthetic test filings, 99.6% of the fields were right, and every wage verdict matched.", "tts": "On seventeen synthetic test filings, ninety-nine point six percent of the fields were right, and every wage verdict matched."},
+  {"id": "acc2", "scene": "accuracy", "text": "We have not tested a real certified filing yet, which is why you confirm each field."},
+  {"id": "cost", "scene": "cost", "text": "Reading one cost about a third of a cent. And your file is not stored after the request."},
+  {"id": "close", "scene": "close", "text": "LCA Check. Check the wage before you file.", "tts": "LCA Check. Check the wage before you file."}
+ ]
+}

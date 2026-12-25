@@ -15,7 +15,7 @@
 <header class="top"><div class="wrap top-in"><a class="mark" href="/" aria-label="LCA Check home"><span class="seal" aria-hidden="true"></span>LCA Check</a><a href="/">Check a filing</a></div></header>
 <main id="main" class="wrap doc">
 <h1>Privacy policy</h1>
-<p class="meta">Effective December 21, 2026 · Last updated December 25, 2026 · Version 2026-12-25.2</p>
+<p class="meta">Effective December 21, 2026 · Last updated December 25, 2026 · Version 2026-12-25.4</p>
 <p>The company that runs LCA Check and controls your data:</p>
 <address>Delvir Limited Liability Co., a Wyoming limited liability company<br>30 N Gould St, Ste R, Sheridan, WY 82801<br><a href="mailto:team@delvir.co">team@delvir.co</a></address>
 <h2>The short version</h2>
@@ -31,7 +31,7 @@
 <h2>Hosting logs</h2>
 <p>Our host records basic request data for every visit: time, IP address, page or route, browser type and status code. It keeps these records for a short period, no more than 30 days. If a read fails or is retried, a short error code is noted there too, sometimes with the number of pages. These logs do not include your file or the form details.</p>
 <h2>Abuse limits</h2>
-<p>To stop overuse, our server counts reads per IP address. The count lives in server memory for 10 minutes and is not saved.</p>
+<p>To stop overuse, our server counts the files read for each IP address. It drops the time of each read after about 10 minutes. It keeps each address with its number of reads for the day, and a total for everyone, until midnight UTC. All of this is only in server memory and is never saved. It goes sooner when the server restarts. If the server is idle and paused at the time, this happens when it wakes. Our host may also count requests per IP address for up to 10 minutes.</p>
 <h2>Analytics</h2>
 <p>We use cookieless, aggregate page analytics from our host: page views, referrer, country and device type. It sets no cookies and builds no profile of you.</p>
 <h2>Processors</h2>
@@ -44,7 +44,7 @@
 <ul>
 <li>Your file and page images: not kept after the request ends.</li>
 <li>Form details: not kept after the request ends.</li>
-<li>Read counts: up to 10 minutes, in memory.</li>
+<li>The time of each read: about 10 minutes, in server memory. Each address with its number of reads for the day, and the total for everyone: until midnight UTC, in server memory. If the server is paused at the time, they go when it wakes.</li>
 <li>Hosting logs: no more than 30 days, kept by the host.</li>
 </ul>
 <h2>Security</h2>

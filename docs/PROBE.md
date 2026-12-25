@@ -1,4 +1,4 @@
-# PROBE: Nebius Token Factory (read 2026-12-21, public docs only, no account or key)
+# PROBE: Nebius Token Factory (public docs, read 2026-12-21; answers with a key, 2026-12-25)
 
 Each URL fetched once. Pages that returned 403 are listed at the bottom.
 
@@ -18,12 +18,6 @@ Each URL fetched once. Pages that returned 403 are listed at the bottom.
 - Not read: https://docs.tokenfactory.nebius.com/api-reference/models/list-models.md (the live `/models` call needs a key).
 - Blocked (HTTP 403): https://tokenfactory.nebius.com/ and https://tokenfactory.nebius.com/organization/prices.
 
-## Still to answer after the owner has a Builder Program key (capped, tiny tests)
-1. GET /v1/models: exact Nemotron VL id and context length.
-2. Prices (prices page, signed in).
-3. One scanned-LCA page: accuracy, per-page token cost, max image size, and whether a PDF data URL is accepted.
-4. Actual default rate limits.
-
 ## 2026-12-25: answers with a key
 
 The table and notes above are the public-docs reading of 2026-12-21. Where they differ, this section is newer.
@@ -33,7 +27,5 @@ The table and notes above are the public-docs reading of 2026-12-21. Where they 
 - **Output format:** the strict `json_schema` `response_format` is honored.
 - **Input:** base64 page images, about 2,082 image tokens per page at our size. PDF input was not tried.
 - **Price (console):** $0.30 per 1M input tokens and $0.90 per 1M output tokens. The model page calls these "approximate".
-- **Rate limit (account):** 2,000,000 tokens and 1,000 requests per minute.
 - **Data retention:** zero data retention is ON at organization level.
-- **Region:** the console showed us-north1. It is a shared endpoint and its location is dynamic, so do not promise a region.
 - **Still open:** context length, maximum image size, PDF input, and any real certified filing.

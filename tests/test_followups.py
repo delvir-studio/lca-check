@@ -10,11 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from lcacheck import advice, entry, extraction, rules, wages, web
+import pictures
+from lcacheck import advice, entry, extraction, limits, rules, wages, web
 
 ROOT = Path(__file__).parents[1]
 FIX = json.loads((ROOT / "fixtures/lca-01.json").read_text())["extracted"]
-PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
+PNG = pictures.png(400, 520)
 PAGE = {"mime": "image/png", "data": base64.b64encode(PNG).decode()}
 
 
@@ -27,7 +28,7 @@ def post(path, body):
 def scan(monkeypatch):
     """Upload a page whose reading is lca-01 with these changes; returns the /api/extract answer."""
     monkeypatch.setenv("NEBIUS_API_KEY", "test-key")
-    web.reset_limits()
+    limits.reset()
 
     def go(**changes):
         raw = {**FIX, **changes}
@@ -254,7 +255,7 @@ def test_a_slow_upload_leaves_a_shorter_read_inside_the_host_limit(monkeypatch):
     monkeypatch.setenv("NEBIUS_API_KEY", "test-key")
     monkeypatch.setattr(extraction.TokenFactoryExtractor, "extract_pages", lambda self, pages, timeout: seen.append(timeout) or extraction.validate({}))
     for spent in (0, 5, 30):
-        web.reset_limits()
+        limits.reset()
         assert web.handle("POST", "/api/extract", {}, json.dumps({"pages": [PAGE]}).encode(), "198.51.100.9", spent)[0] == 200
     assert seen == [50, 50, 25] and seen[-1] >= extraction.MIN_TRY_SECONDS and seen[-1] + 30 < host
 

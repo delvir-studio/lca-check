@@ -8,19 +8,19 @@ import base64
 import json
 import os
 import re
-import threading
-import time
+import struct
+import zlib
 from pathlib import Path
 
-from . import advice, extraction, packet, rules, wages
+from . import advice, extraction, limits, packet, rules, wages
 
 FIXTURES = extraction.FIXTURES
 MAX_BODY = 4_200_000  # under the host's 4.5 MB request limit
 MAX_PAGES = 6
 MAX_PAGE_BYTES = 1_500_000
 MIMES = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
-RATE_PER_IP = (8, 600)  # 8 reads per 10 minutes per address
-RATE_GLOBAL = (300, 86400)  # per server instance per day
+MAX_SIDE = 2000  # pixels; the browser sends no page larger than this
+MAX_PATCHES = 12_300  # 32-pixel squares in one request: six Letter pages at the size the browser sends
 SAMPLES = (
     ("lca-01", "Software Developer in Maryland", "A clean filing"),
     ("lca-06", "Accountant in Austin, Texas", "Pay below the floor"),
@@ -28,6 +28,15 @@ SAMPLES = (
     ("lca-07", "Systems Analyst in Florida", "County is missing"),
     ("lca-03", "Operations Analyst in Virginia", "Monthly pay, two unsure fields"),
 )
+
+PAUSED = "Reading is paused right now. You can still open a sample filing."
+PAUSED_TODAY = "Reading is paused for today. You can still open a sample filing, or come back tomorrow."
+# why limits.take said no -> (status, code, message)
+LIMITED = {
+    "burst": (429, "rate_limited", "Too many files in a short time. Please wait a few minutes."),
+    "address_day": (429, "rate_limited", "That is all the files we can read for you today. You can still open a sample filing, or come back tomorrow."),
+    "day": (503, "paused_today", PAUSED_TODAY),
+}
 
 # reason code from extraction.ReadError -> (status, message)
 READ_ERRORS = {
@@ -41,12 +50,12 @@ READ_ERRORS = {
     "cut_short": (502, "We ran out of room before we finished reading. Try a file with only the form's own pages."),
     "no_json": (502, "We could not pick out the details in that file. Check that it is an LCA, then try a clearer scan."),
     "unclear": (502, "We could not read that file clearly. Please try again."),
+    "account": (503, PAUSED),
+    "content": (502, "We could not read that file. Please try another scan or photo."),
+    "day": (503, PAUSED_TODAY),
     "wrong_shape": (502, "We read only part of that file. Please try again, or try a clearer scan."),
 }
 MAX_TOTAL_PAGES = 1_000_000
-
-_hits: dict[str, list[float]] = {}
-_lock = threading.Lock()
 
 
 class HttpError(Exception):
@@ -57,24 +66,6 @@ class HttpError(Exception):
 
 def reader_live() -> bool:
     return bool(os.environ.get("NEBIUS_API_KEY"))
-
-
-def _limited(key: str, limit: tuple[int, int]) -> bool:
-    n, window = limit
-    now = time.time()
-    with _lock:
-        hits = [t for t in _hits.get(key, []) if now - t < window]
-        if len(hits) >= n:
-            _hits[key] = hits
-            return True
-        hits.append(now)
-        _hits[key] = hits
-        return False
-
-
-def reset_limits():
-    with _lock:
-        _hits.clear()
 
 
 def _fixture(fid: str) -> dict:
@@ -149,7 +140,7 @@ def _pages(payload: dict) -> list[tuple[bytes, str]]:
         raise HttpError(400, "Add a file first.")
     if len(pages) > MAX_PAGES:
         raise HttpError(413, f"Send {MAX_PAGES} pages or fewer.", "too_many_pages")
-    out = []
+    out, patches = [], 0
     for p in pages:
         mime = (p or {}).get("mime")
         if mime not in MIMES:
@@ -162,27 +153,103 @@ def _pages(payload: dict) -> list[tuple[bytes, str]]:
             raise HttpError(415, "Use a PDF, JPG or PNG file.", "bad_type")
         if len(raw) > MAX_PAGE_BYTES:
             raise HttpError(413, "A page is too large. Try a smaller scan.", "too_large")
+        size = _pixels(raw, mime)
+        if not size:
+            raise HttpError(400, "The file could not be read.")
+        patches += -(-size[0] // 32) * -(-size[1] // 32)
+        if max(size) > MAX_SIDE or patches > MAX_PATCHES:
+            raise HttpError(413, "A page is too large. Try a smaller scan.", "too_large")
         out.append((raw, mime))
     return out
+
+
+def _pixels(raw: bytes, mime: str) -> tuple[int, int] | None:
+    """(width, height) as a picture decoder will see it, or None unless the file is plainly well formed.
+
+    A size smaller than the real one would get past the limits, so anything unusual is refused, not guessed.
+    """
+    try:
+        size = _png_size(raw) if mime == "image/png" else _jpeg_size(raw)
+    except struct.error:  # it ends too soon
+        return None
+    return size if size and min(size) > 0 else None
+
+
+def _png_size(raw: bytes) -> tuple[int, int] | None:
+    """Every chunk in turn, checksums included: one IHDR, first and 13 bytes long; IEND last, with nothing after it."""
+    at, size, data = 8, None, False
+    while True:
+        length, kind = struct.unpack(">I4s", raw[at:at + 8])
+        end = at + 8 + length
+        if struct.unpack(">I", raw[end:end + 4])[0] != zlib.crc32(raw[at + 4:end]):
+            return None
+        if (kind == b"IHDR") != (size is None) or (kind == b"IHDR" and length != 13):
+            return None
+        if kind == b"IHDR":
+            size = struct.unpack(">II", raw[at + 8:at + 16])
+        data = data or kind == b"IDAT"
+        at = end + 4
+        if kind == b"IEND":
+            return size if data and length == 0 and at == len(raw) else None
+
+
+# Frame headers. The site itself sends the first; the others are the progressive and extended forms of a scan or photo.
+_FRAMES = (0xC0, 0xC1, 0xC2)
+# the other parts a picture may have before its data: tables, restart interval, application data (Exif and the like), comment
+_PARTS = frozenset({0xC4, 0xDB, 0xDD, *range(0xE0, 0xF0), 0xFE})
+_ANY_FRAME = re.compile(rb"\xff+[\xc0-\xc3\xc5-\xc7\xc9-\xcb\xcd-\xcf]")
+
+
+def _jpeg_size(raw: bytes) -> tuple[int, int] | None:
+    """Marker by marker from the start to the picture data (FF DA), which must hold no second frame header."""
+    at, size = 2, None
+    while True:
+        if raw[at:at + 1] != b"\xff":
+            return None
+        while raw[at:at + 1] == b"\xff":  # any number of FF bytes may come before a marker
+            at += 1
+        kind, length = struct.unpack(">BH", raw[at:at + 3])
+        if kind != 0xDA and kind not in _FRAMES and kind not in _PARTS:  # 01 and D0 to D9 have no length; decoders differ on the rest
+            return None
+        end = at + 1 + length
+        if length < 2 or end > len(raw):
+            return None
+        if kind == 0xDA:
+            return size if not _ANY_FRAME.search(raw, end) else None
+        if kind in _FRAMES:
+            _, height, width, parts = struct.unpack(">BHHB", raw[at + 3:at + 9])
+            if size or length != 8 + 3 * parts:
+                return None
+            size = (width, height)
+        at = end
+
+
+def sample(payload: dict) -> dict:
+    """A saved sample filing. It has its own route, so opening one never counts as reading a file."""
+    fields, conf = _from_fixture(str(payload.get("sample") or ""))
+    return {"mode": "sample", "fields": fields, "confidence": conf, "low": _low(fields, conf)}
 
 
 def extract(payload: dict, ip: str = "-", spent: float = 0) -> dict:
     """spent: seconds the upload already took. The host's limit covers both, so a slow upload leaves less time to read."""
     if payload.get("sample"):
-        fields, conf = _from_fixture(str(payload["sample"]))
-        return {"mode": "sample", "fields": fields, "confidence": conf, "low": _low(fields, conf)}
+        return sample(payload)
     pages = _pages(payload)
     if not reader_live():
         fields, conf = _from_fixture("lca-01")
         return {"mode": "fallback", "fields": fields, "confidence": conf, "low": _low(fields, conf),
                 "notice": "Reading your own file is switched off on this site right now. "
                           "We loaded a sample filing so you can see the check. Your file was not kept."}
-    if _limited(f"ip:{ip}", RATE_PER_IP) or _limited("global", RATE_GLOBAL):
-        raise HttpError(429, "Too many files in a short time. Please wait a few minutes.", "rate_limited")
+    if refused := limits.take(ip):
+        status, code, message = LIMITED[refused]
+        raise HttpError(status, message, code)
+    reader, day = extraction.TokenFactoryExtractor(may_retry=limits.take_retry), limits.today()
     try:
-        fields, conf = extraction.TokenFactoryExtractor().extract_pages(
+        fields, conf = reader.extract_pages(
             pages, timeout=min(extraction.TOTAL_SECONDS, extraction.HOST_SECONDS - 5 - spent))
     except extraction.ReadError as e:
+        if e.reason in extraction.FILE_FAULT:
+            limits.give_back(reader.requests, day)
         status, message = READ_ERRORS.get(e.reason, READ_ERRORS["bad_reply"])
         raise HttpError(status, message, "read_failed") from None
     except Exception:  # never echo the upstream error; it can carry request details
@@ -276,13 +343,14 @@ def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-", spen
     """One entry point: returns (status, headers, body)."""
     def ok(data, status=200):
         return status, JSON_HEADERS, json.dumps(data).encode()
+    limits.sweep()
     try:
         route = path.rstrip("/")
         if route == "/api/meta" and method == "GET":
             return ok(meta())
         if route == "/api/places" and method == "GET":
             return ok(places((query.get("state") or [""])[0]))
-        if route in ("/api/extract", "/api/check", "/api/packet"):
+        if route in ("/api/extract", "/api/sample", "/api/check", "/api/packet"):
             if method != "POST":
                 raise HttpError(405, "Use POST.", "method")
             if len(body) > MAX_BODY:
@@ -295,6 +363,8 @@ def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-", spen
                 raise HttpError(400, "The request could not be read.")
             if route == "/api/extract":
                 return ok(extract(payload, ip, spent))
+            if route == "/api/sample":
+                return ok(sample(payload))
             result = run_check(payload.get("fields"), payload.get("pages"), payload.get("pay_confirmed") is not False)
             if route == "/api/check":
                 return ok(result)

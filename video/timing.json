@@ -1,0 +1,191 @@
+{
+ "scenes": [
+  {
+   "id": "hook",
+   "start": 0.0,
+   "dur": 10.32
+  },
+  {
+   "id": "doc",
+   "start": 10.32,
+   "dur": 14.9
+  },
+  {
+   "id": "read",
+   "start": 25.21,
+   "dur": 11.9
+  },
+  {
+   "id": "confirm",
+   "start": 37.11,
+   "dur": 10.6
+  },
+  {
+   "id": "below",
+   "start": 47.71,
+   "dur": 13.32
+  },
+  {
+   "id": "rural",
+   "start": 61.03,
+   "dur": 10.3
+  },
+  {
+   "id": "stamp",
+   "start": 71.33,
+   "dur": 3.57
+  },
+  {
+   "id": "second",
+   "start": 74.9,
+   "dur": 11.0
+  },
+  {
+   "id": "packet",
+   "start": 85.9,
+   "dur": 14.4
+  },
+  {
+   "id": "nebius",
+   "start": 100.3,
+   "dur": 22.16
+  },
+  {
+   "id": "accuracy",
+   "start": 122.46,
+   "dur": 13.97
+  },
+  {
+   "id": "cost",
+   "start": 136.44,
+   "dur": 6.31
+  },
+  {
+   "id": "close",
+   "start": 142.75,
+   "dur": 7.41
+  }
+ ],
+ "lines": [
+  {
+   "id": "hook",
+   "scene": "hook",
+   "start": 0.5,
+   "local": 0.5,
+   "dur": 9.22
+  },
+  {
+   "id": "doc",
+   "scene": "doc",
+   "start": 10.82,
+   "local": 0.5,
+   "dur": 13.7
+  },
+  {
+   "id": "read1",
+   "scene": "read",
+   "start": 25.61,
+   "local": 0.4,
+   "dur": 4.01
+  },
+  {
+   "id": "read2",
+   "scene": "read",
+   "start": 30.07,
+   "local": 4.86,
+   "dur": 5.63
+  },
+  {
+   "id": "confirm",
+   "scene": "confirm",
+   "start": 37.41,
+   "local": 0.3,
+   "dur": 9.41
+  },
+  {
+   "id": "below",
+   "scene": "below",
+   "start": 48.11,
+   "local": 0.4,
+   "dur": 12.42
+  },
+  {
+   "id": "rural",
+   "scene": "rural",
+   "start": 61.63,
+   "local": 0.6,
+   "dur": 5.82
+  },
+  {
+   "id": "stamp1",
+   "scene": "stamp",
+   "start": 71.83,
+   "local": 0.5,
+   "dur": 2.47
+  },
+  {
+   "id": "stamp2",
+   "scene": "second",
+   "start": 78.5,
+   "local": 3.6,
+   "dur": 6.46
+  },
+  {
+   "id": "packet",
+   "scene": "packet",
+   "start": 86.3,
+   "local": 0.4,
+   "dur": 7.89
+  },
+  {
+   "id": "neb1",
+   "scene": "nebius",
+   "start": 100.8,
+   "local": 0.5,
+   "dur": 6.1
+  },
+  {
+   "id": "neb2",
+   "scene": "nebius",
+   "start": 107.35,
+   "local": 7.05,
+   "dur": 7.04
+  },
+  {
+   "id": "neb3",
+   "scene": "nebius",
+   "start": 114.84,
+   "local": 14.54,
+   "dur": 6.72
+  },
+  {
+   "id": "acc1",
+   "scene": "accuracy",
+   "start": 122.96,
+   "local": 0.5,
+   "dur": 7.21
+  },
+  {
+   "id": "acc2",
+   "scene": "accuracy",
+   "start": 130.62,
+   "local": 8.16,
+   "dur": 5.01
+  },
+  {
+   "id": "cost",
+   "scene": "cost",
+   "start": 136.94,
+   "local": 0.5,
+   "dur": 5.01
+  },
+  {
+   "id": "close",
+   "scene": "close",
+   "start": 143.25,
+   "local": 0.5,
+   "dur": 2.71
+  }
+ ],
+ "total": 150.16
+}

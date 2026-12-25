@@ -1,0 +1,13 @@
+out/
+raw/
+assets/clips/
+assets/voice/
+assets/sfx/
+assets/*.png
+snapshots/
+renders/
+.hyperframes/
+.media/
+node_modules/
+*.mp4
+*.wav
