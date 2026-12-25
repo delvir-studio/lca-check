@@ -337,16 +337,19 @@ _ERROR_TEXT = tuple((reason, re.compile(words)) for reason, words in (
     ("account", r"insufficient[ _](funds|balance|credits?|quota)|negative balance|balance (is |was )?(negative|too low|exhausted|depleted|used up)"
                 r"|(out of|no( more| remaining)?) credits?\b|credits? (is |are |have been |has been )?(exhausted|depleted|used up|run out|expired)"
                 r"|exceeded your current quota|payment[ _]required|account (is |has been )?(suspended|on hold|disabled)"),
-    ("busy", r"rate[ _-]?limit|too many requests|per (second|minute|hour)\b|try again (later|in )|overloaded|capacity"),
-    ("account", r"quota (is |was |has been )?(exceeded|exhausted|used up)|exceeded (your |the )?quota"),
+    ("busy", r"rate[ _-]?limit|too many requests|(per|this|a|current) (second|minute|min|hour)\b|\b[rt]pm\b|try again (later|in )|overloaded|capacity"),
+    ("account", r"(quota|budget|spend(ing)?[ _-](limit|cap)) (is |was |has been )?(exceeded|exhausted|reached|used up|hit)"
+                r"|(exceeded|exhausted|reached|hit) (your |the )?(quota|budget|(monthly |project )?spend(ing)?[ _-](limit|cap))"),
     ("content", r"content[ _-]?(policy|filter|management|moderation|safety)|safety (policy|filter|system)|usage polic|moderation|was flagged"
-                r"|violat\w+ .{0,40}polic|(cannot|can't|unable to|refuse to) process this (image|content|document)"),
+                r"|violat\w+ .{0,40}polic|(cannot|can't|unable to|refuse to) process this (image|content|document)"
+                r"|(image|picture|file|document|payload|input|request)( \w+)? (is |are )?too (large|big|long)"
+                r"|(invalid|unsupported|corrupt(ed)?|unreadable|malformed)[ _]image|(maximum |max )?context[ _](length|window)|too many (tokens|images)"),
 ))
 _LINK = re.compile(r"(https?://|www\.)[^\s\"'<>)\\]+")
 
 
 def error_reason(status: int, raw: bytes) -> str:
-    """Why the service said no: account (no credit, or on hold), busy, content (it will not read this file), service_error or refused."""
+    """Why the service said no: account (no credit, or on hold), busy, content (it cannot or will not read this file), service_error or refused."""
     if status >= 500:
         return "service_error"
     if status in (401, 402):

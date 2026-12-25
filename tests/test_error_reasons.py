@@ -14,15 +14,21 @@ CASES = [
     (429, "You exceeded your current quota, please check your plan and billing details: https://x.test/billing", "account"),
     (429, '{"error": {"code": "insufficient_quota"}}', "account"), (429, "Quota exceeded", "account"), (403, "quota has been exceeded", "account"),
     (429, "All credits have been used up", "account"), (403, "Account is suspended", "account"),
+    (429, "Budget exhausted for project", "account"), (403, "Spending limit reached", "account"), (429, "You have reached your monthly spend limit", "account"),
+    (403, "Project budget has been exceeded", "account"),
     # busy, whatever else the text links to
     (429, "", "busy"), (429, "Too many requests. See https://tokenfactory.test/billing for higher limits.", "busy"),
     (429, "Rate limit reached: 60 requests per minute. Upgrade at www.x.test/billing/insufficient-balance", "busy"),
     (429, "Quota exceeded for requests per minute", "busy"), (429, "Insufficient capacity, try again later", "busy"), (429, "Visit billing to raise your tier", "busy"),
-    # it will not read this file
+    (429, "Token quota exceeded for this minute", "busy"), (429, "Quota exceeded: 60 RPM", "busy"), (429, "Token budget exceeded for the current minute", "busy"),
+    (429, "Request too large for this model on tokens per minute", "busy"),
+    # it cannot or will not read this file
+    (400, "Image too large", "content"), (413, "The image size is too large", "content"), (400, "Invalid image", "content"), (400, '{"code": "invalid_image_url"}', "content"),
+    (400, "This model's maximum context length is 131072 tokens", "content"), (422, "Unsupported image format", "content"), (400, "Too many images in the request", "content"),
     (403, "This request was blocked by our content policy", "content"), (400, '{"code": "content_filter"}', "content"), (403, "The image was flagged by moderation", "content"),
     (400, "Unable to process this image", "content"), (403, "Your input violates our usage policies. https://x.test/billing", "content"),
     # anything else
-    (403, "", "refused"), (403, "Forbidden", "refused"), (404, "model not found", "refused"), (400, "bad request, see https://x.test/billing", "refused"),
+    (403, "", "refused"), (403, "Forbidden", "refused"), (404, "model not found", "refused"), (400, "invalid value for temperature", "refused"), (400, "the limit reached an unknown state", "refused"), (400, "bad request, see https://x.test/billing", "refused"),
     (500, "insufficient balance", "service_error"), (503, "rate limit", "service_error"),
 ]
 
