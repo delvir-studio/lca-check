@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
@@ -25,10 +26,11 @@ PERIODS = {"year": 1, "month": 12, "biweekly": 26, "week": 52}
 class WageError(Exception):
     """A look-up the data cannot answer."""
 
-    def __init__(self, reason: str, field: str | None = None):
+    def __init__(self, reason: str, field: str | None = None, candidates: tuple[str, ...] = ()):
         super().__init__(reason)
         self.reason = reason
         self.field = field
+        self.candidates = candidates  # set when a place name fits more than one place in the state
 
 
 @lru_cache(maxsize=None)
@@ -50,6 +52,65 @@ def soc_code(text) -> str | None:
     return f"{m.group(1)}-{m.group(2)}" if m else None
 
 
+# Words that say what kind of place a name is, longest first. "co" is the short form of County.
+PLACE_KINDS = (("city and borough", "county"), ("planning region", "county"), ("census area", "county"),
+               ("municipality", "county"), ("municipio", "county"), ("borough", "county"), ("parish", "county"),
+               ("county", "county"), ("co", "county"), ("city", "city"))
+
+
+def _place_words(text) -> str:
+    """Lower case, no accents or punctuation, one spelling for Saint, Sainte and &."""
+    t = unicodedata.normalize("NFKD", str(text)).lower()
+    t = "".join(c for c in t if not unicodedata.combining(c) and c not in "'\u2018\u2019\u02bc`\u00b4")
+    words = re.sub(r"[^a-z0-9]+", " ", t.replace("&", " and ")).split()
+    return " ".join({"saint": "st", "sainte": "ste"}.get(w, w) for w in words)
+
+
+def _split_kind(words: str) -> tuple[str, str | None]:
+    """'baltimore city' or 'city of baltimore' -> ('baltimore', 'city'); no kind word -> (words, None)."""
+    for word, kind in PLACE_KINDS:
+        if words.endswith(f" {word}"):
+            return words[:-len(word) - 1], kind
+        if words.startswith(f"{word} of "):
+            return words[len(word) + 4:], kind
+    return words, None
+
+
+@lru_cache(maxsize=None)
+def _place_index(state: str) -> tuple[tuple[str, str, str, str | None], ...]:
+    """(name, whole name, name without its kind, kind) for each place, spaces removed so De Kalb matches DeKalb."""
+    out = []
+    for name, _ in _load(f"geo/{state}.json")["places"]:
+        whole = _place_words(name)
+        # Carson City, NV is a full name; an independent city is written with a small "city".
+        base, kind = (whole, None) if name.endswith(" City") else _split_kind(whole)
+        out.append((name, whole.replace(" ", ""), base.replace(" ", ""), kind))
+    return tuple(out)
+
+
+def match_places(state: str, place: str) -> list[str]:
+    """Every place in the state that this name can mean. A county and a city never stand in for each other."""
+    head, comma, tail = place.rpartition(",")
+    if comma and _place_words(tail).replace(" ", "") in (state.lower(), _place_words(state_names()[state]).replace(" ", "")):
+        place = head
+    whole = _place_words(place)
+    base, kind = _split_kind(whole)
+    whole, base = whole.replace(" ", ""), base.replace(" ", "")
+    if not whole:
+        return []
+    index = _place_index(state)
+    exact = [name for name, full, _, _ in index if full == whole]
+    if exact:
+        return exact
+    return [name for name, _, b, k in index
+            if b == whole or (kind and b == base and k in (kind, None))]
+
+
+@lru_cache(maxsize=None)
+def state_names() -> dict[str, str]:
+    return dict(_load("states.json")["states"])
+
+
 def resolve_area(state: str | None, place: str | None, area: str | None = None) -> tuple[str, str]:
     """Return (area_code, area_name) from an explicit area code or a state + county/city/MSA."""
     if area:
@@ -59,18 +120,21 @@ def resolve_area(state: str | None, place: str | None, area: str | None = None) 
         return area, _load(f"wages/{area}.json")["areaName"]
     if not state or not place:
         raise WageError("Need a state and county (or an OFLC area code).", "worksite")
-    path = DATA / "geo" / f"{state.strip().upper()}.json"
-    if not path.exists():
+    state, place = state.strip().upper(), str(place)
+    if state not in state_names():
         raise WageError(f"No wage data for state {state}.", "worksite")
-    geo = _load(f"geo/{state.strip().upper()}.json")
-    want = " ".join(place.lower().split())
-    for name, code in geo["places"]:
-        if name.lower() == want:
-            return code, geo["areas"].get(code, _load(f"wages/{code}.json")["areaName"])
+    geo = _load(f"geo/{state}.json")
+    found = match_places(state, place)
+    if len(found) == 1:
+        code = dict(geo["places"])[found[0]]
+        return code, geo["areas"].get(code, _load(f"wages/{code}.json")["areaName"])
+    if found:
+        raise WageError(f'"{place}" could be {" or ".join(found)}. Pick one.', "worksite", tuple(found))
+    want = _place_words(place)
     for code, name in geo["areas"].items():
-        if name.lower() == want:
+        if want and _place_words(name) == want:
             return code, name
-    raise WageError(f'"{place}" is not a known county or area in {state.upper()}.', "worksite")
+    raise WageError(f'"{place}" is not a known county or area in {state}.', "worksite")
 
 
 @dataclass(frozen=True)

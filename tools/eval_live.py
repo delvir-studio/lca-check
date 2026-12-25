@@ -158,6 +158,8 @@ def read_one(reader, path: Path, timeout: int) -> dict:
                 out["tokens_in"], out["tokens_out"] = usage.get("prompt_tokens"), usage.get("completion_tokens")
     except urllib.error.HTTPError as e:
         out["error"] = f"HTTP {e.code}"
+    except extraction.ReadError as e:
+        out["error"] = e.reason + (f" (HTTP {e.status})" if e.status else "")
     except Exception as e:  # type name only: a message could carry request details
         out["error"] = type(e).__name__
     return out

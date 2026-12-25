@@ -63,6 +63,20 @@ test("missing county sample: field flagged and county list loads", async ({ page
   await expect(page.locator("#flags")).toContainText("Worksite is missing");
 });
 
+test("a county name with two matches asks for a pick, then checks", async ({ page }) => {
+  await ready(page);
+  await page.locator('[data-sample="lca-01"]').click();
+  await page.fill("#f-worksite_county", "Baltimore");
+  await page.getByRole("button", { name: "Run the check" }).click();
+  const first = page.locator("#flags li").first();
+  await expect(first).toContainText("Pick one county");
+  await expect(first).toContainText("Baltimore County or Baltimore city");
+  await expect(page.locator('.field[data-k="worksite_county"]')).toHaveClass(/unsure/);
+  await page.fill("#f-worksite_county", "Baltimore city");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/ok/);
+});
+
 test("packet downloads as a PDF", async ({ page }) => {
   await ready(page);
   await page.locator('[data-sample="lca-06"]').click();

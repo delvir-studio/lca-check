@@ -120,7 +120,7 @@ def check(lca: dict) -> Result:
                         f"Offered {lca['offered_wage']} per {lca['wage_unit']} is below the Level {level} prevailing wage "
                         f"of {pwv} per {unit} in {pw.area_name}; short by {res['short']} per {unit}.")
             except wages.WageError as e:
-                code = "UNKNOWN_AREA" if e.field == "worksite" else "WAGE_UNAVAILABLE"
+                code = "AMBIGUOUS_AREA" if e.candidates else "UNKNOWN_AREA" if e.field == "worksite" else "WAGE_UNAVAILABLE"
                 add(code, "warning" if code == "WAGE_UNAVAILABLE" else "error", e.reason)
 
     # Level fit

@@ -81,7 +81,7 @@ def test_score_flags_wrong_critical_field(field, value):
 
 def test_score_county_error_reaches_prevailing_wage_and_verdict():
     want = ANSWERS["scan-09"]["expected"]
-    res = eval_live.score(want, {**want, "worksite_county": "Cook"})
+    res = eval_live.score(want, {**want, "worksite_county": "Crook"})
     assert res["critical_wrong"] == ["prevailing_wage"] and not res["verdict_agrees"]
 
 

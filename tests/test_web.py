@@ -129,13 +129,13 @@ def test_validate_normalizes_and_rejects_bad_formats():
     raw = {"fields": {"soc_code": {"value": "151252", "confidence": 0.9}, "wage_unit": {"value": "Annually", "confidence": 2},
                       "wage_level": {"value": "Level 3", "confidence": 0.9}, "offered_wage": {"value": "$98,500.00", "confidence": 0.9},
                       "begin_date": {"value": "Jan 4 2027", "confidence": 0.99}, "worksite_state": {"value": "Maryland", "confidence": 0.9},
-                      "employer": {"value": "x" * 500, "confidence": "high"}, "evil": {"value": 1, "confidence": 1}}}
+                      "employer": {"value": "x" * 500, "confidence": "high"}, "filing_date": {"value": "sometime", "confidence": 0.9}, "evil": {"value": 1, "confidence": 1}}}
     f, c = extraction.validate(raw)
     assert set(f) == set(extraction.FIELDS)
     assert (f["soc_code"], f["wage_unit"], f["wage_level"], f["offered_wage"]) == ("15-1252", "year", "III", 98500)
     assert c["wage_unit"] == 1.0
-    assert f["begin_date"] is None and c["begin_date"] == 0.0
-    assert f["worksite_state"] is None and c["worksite_state"] == 0.0
+    assert f["begin_date"] == "2027-01-04" and f["worksite_state"] == "MD"
+    assert f["filing_date"] is None and c["filing_date"] == 0.0
     assert len(f["employer"]) == extraction.MAX_TEXT and c["employer"] == 0.5
 
 

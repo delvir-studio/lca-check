@@ -39,6 +39,48 @@ test("packet escapes hostile text and stays a valid PDF", async ({ request }) =>
   expect(text.trimEnd().endsWith("%%EOF")).toBe(true);
 });
 
+// A PDF with n one-line pages, built by hand.
+function manyPages(n) {
+  const objs = ["<< /Type /Catalog /Pages 2 0 R >>", `<< /Type /Pages /Count ${n} /Kids [${Array.from({ length: n }, (_, i) => `${4 + i * 2} 0 R`).join(" ")}] >>`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+  for (let i = 0; i < n; i++) {
+    const s = `BT /F1 24 Tf 72 700 Td (Page ${i + 1}) Tj ET`;
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${5 + i * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`, `<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
+  }
+  let out = "%PDF-1.4\n"; const at = [];
+  objs.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((a) => `${String(a).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
+test("9-page upload: 6 pages sent, and every step says so", async ({ page }) => {
+  const sent = {};
+  page.on("request", (r) => { const m = r.url().match(/\/api\/(extract|check|packet)$/); if (m) sent[m[1]] = r.postDataJSON(); });
+  await ready(page);
+  await page.locator("#file").setInputFiles({ name: "long.pdf", mimeType: "application/pdf", buffer: manyPages(9) });
+  await expect(page.locator("#notice")).toHaveText("We read the first 6 of 9 pages. Please compare the details below with the rest of your file.");
+  expect(sent.extract.pages.length).toBe(6);
+  expect(sent.extract.pages_total).toBe(9);
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#flags")).toContainText("Some pages were not read");
+  await expect(page.locator("#flags")).toContainText("We read the first 6 of 9 pages.");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download the packet/ }).click()]);
+  const pdf = await (await import("node:fs/promises")).readFile(await dl.path());
+  expect(pdf.toString("latin1")).toContain("We read the first 6 of 9 pages.");
+  await page.locator("#restart").click();
+  await page.locator('[data-sample="lca-01"]').click(); // the count does not carry over to the next filing
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#no-flags")).toBeVisible();
+});
+
+test("a failed read shows its own plain message in the page", async ({ page, request }) => {
+  await ready(page);
+  await request.get("http://127.0.0.1:8817/mode/null:1");
+  await page.locator("#file").setInputFiles({ name: "scan.png", mimeType: "image/png", buffer: await pngBuffer(page) });
+  await expect(page.locator("#file-error")).toHaveText("We found nothing to read in that file. Try a clearer scan.");
+});
+
 test("rate limit answers 429 after 8 reads from one address", async ({ request }) => {
   const page = { mime: "image/png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]).toString("base64") };
   const codes = [];

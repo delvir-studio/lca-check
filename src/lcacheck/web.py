@@ -29,6 +29,21 @@ SAMPLES = (
     ("lca-03", "Operations Analyst in Virginia", "Monthly pay, two unsure fields"),
 )
 
+# reason code from extraction.ReadError -> (status, message)
+READ_ERRORS = {
+    "busy": (503, "Reading is busy right now. Please wait a minute and try again."),
+    "service_error": (502, "Reading is down for a moment. Please try again in a few minutes."),
+    "timeout": (504, "Reading your file took too long. Try again, or add a file with fewer pages."),
+    "unreachable": (502, "We could not start reading your file. Please try again in a few minutes."),
+    "refused": (502, "We cannot read files right now. You can still open a sample filing."),
+    "bad_reply": (502, "Something went wrong while reading your file. Please try again."),
+    "empty_reply": (502, "We found nothing to read in that file. Try a clearer scan."),
+    "cut_short": (502, "We ran out of room before we finished reading. Try a file with only the form's own pages."),
+    "no_json": (502, "We could not pick out the details in that file. Check that it is an LCA, then try a clearer scan."),
+    "wrong_shape": (502, "We read only part of that file. Please try again, or try a clearer scan."),
+}
+MAX_TOTAL_PAGES = 1_000_000
+
 _hits: dict[str, list[float]] = {}
 _lock = threading.Lock()
 
@@ -80,7 +95,31 @@ def _from_fixture(fid: str) -> tuple[dict, dict]:
 def _low(fields: dict, conf: dict) -> list[str]:
     need = set(rules.REQUIRED) | {"worksite_state", "worksite_county"}
     return [k for k in extraction.FIELDS if conf.get(k, 1) < extraction.LOW_CONFIDENCE
-            or (k in need and fields.get(k) in (None, ""))]
+            or (k in need and fields.get(k) in (None, "")) or (k == "worksite_county" and not _county(fields)[0])]
+
+
+def _county(fields: dict) -> tuple[bool, list[str]]:
+    """(the county is in the tables, the places it could be if the name fits more than one)."""
+    try:
+        wages.resolve_area(fields.get("worksite_state"), fields.get("worksite_county"))
+        return True, []
+    except wages.WageError as e:
+        return False, list(e.candidates)
+
+
+def _page_count(raw, read: int | None = None) -> dict | None:
+    """{"read": n, "total": n} from the browser, or None if it is absent or makes no sense."""
+    if read is None:
+        read = raw.get("read") if isinstance(raw, dict) else None
+        raw = raw.get("total") if isinstance(raw, dict) else None
+    if type(read) is not int or type(raw) is not int or not 1 <= read <= MAX_PAGES or not read <= raw <= MAX_TOTAL_PAGES:
+        return None
+    return {"read": read, "total": raw}
+
+
+def pages_text(pages: dict) -> str:
+    return f"We read the first {pages['read']} of {pages['total']} pages." if pages["read"] > 1 \
+        else f"We read only the first page of {pages['total']}."
 
 
 def _pages(payload: dict) -> list[tuple[bytes, str]]:
@@ -120,9 +159,15 @@ def extract(payload: dict, ip: str = "-") -> dict:
         raise HttpError(429, "Too many files in a short time. Please wait a few minutes.", "rate_limited")
     try:
         fields, conf = extraction.TokenFactoryExtractor().extract_pages(pages)
+    except extraction.ReadError as e:
+        status, message = READ_ERRORS.get(e.reason, READ_ERRORS["bad_reply"])
+        raise HttpError(status, message, "read_failed") from None
     except Exception:  # never echo the upstream error; it can carry request details
-        raise HttpError(502, "We could not read that file. Try a clearer scan, or enter the fields by hand.", "read_failed") from None
-    return {"mode": "live", "fields": fields, "confidence": conf, "low": _low(fields, conf)}
+        raise HttpError(502, "We could not read that file. Please try a clearer scan.", "read_failed") from None
+    count = _page_count(payload.get("pages_total"), len(pages)) or {"read": len(pages), "total": len(pages)}
+    return {"mode": "live", "fields": fields, "confidence": conf, "low": _low(fields, conf), "pages": count,
+            "pages_note": pages_text(count) if count["read"] < count["total"] else None,
+            "county_choices": _county(fields)[1]}
 
 
 def _clean_fields(raw) -> dict:
@@ -132,9 +177,13 @@ def _clean_fields(raw) -> dict:
     return fields
 
 
-def run_check(raw: dict) -> dict:
+def run_check(raw: dict, pages=None) -> dict:
     fields = _clean_fields(raw)
     res = rules.check(fields).to_dict()
+    pages = _page_count(pages)
+    note = pages_text(pages) if pages and pages["read"] < pages["total"] else None
+    if note:
+        res["flags"].append({"code": "PAGES_LEFT_OUT", "severity": "warning", "message": note})
     soc = wages.soc_code(fields.get("soc_code") or "")
     titles = dict(wages._load("occupations.json")["occupations"])
     errors = [f for f in res["flags"] if f["severity"] == "error"]
@@ -162,7 +211,7 @@ def run_check(raw: dict) -> dict:
                             f"{advice._usd(pwv)} per {unit}. That is {advice._usd(res['wage']['short'])} short per {unit}.")
     out = {"fields": fields, "verdict": verdict, "flags": flags,
            "prevailing": res["prevailing"], "wage": res["wage"], "source": advice.source_line(res["prevailing"]),
-           "soc_title": titles.get(soc)}
+           "soc_title": titles.get(soc), "pages": pages, "pages_note": note}
     out["paf"] = advice.paf_checklist(fields, out)
     return out
 
@@ -210,7 +259,7 @@ def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-") -> t
                 raise HttpError(400, "The request could not be read.")
             if route == "/api/extract":
                 return ok(extract(payload, ip))
-            result = run_check(payload.get("fields"))
+            result = run_check(payload.get("fields"), payload.get("pages"))
             if route == "/api/check":
                 return ok(result)
             pdf = packet.build(result["fields"], result)

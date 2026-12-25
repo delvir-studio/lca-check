@@ -5,13 +5,14 @@ Check an H-1B Labor Condition Application against the official OFLC prevailing-w
 Live: https://lcacheck.delvir.co
 
 ## How it works
-1. **Upload** a PDF, JPG or PNG (10 MB max), or pick a sample filing. PDFs are turned into page images in the browser (PDF.js, served from our own origin); photos are resized and re-encoded in the browser, which strips photo metadata. Up to 6 pages are sent.
-2. **Extraction** (`POST /api/extract`): the server calls Nebius Token Factory directly (OpenAI-compatible `chat/completions`, model `nvidia/Nemotron-3.5-Super-VL`, override with `NEBIUS_VL_MODEL`), with a strict `json_schema` response format. Every field comes back as `{value, confidence}`; `extraction.validate` normalizes formats and nulls anything malformed. Fields under 0.8 confidence, and empty required fields, are shown for the user to confirm.
+1. **Upload** a PDF, JPG or PNG (10 MB max), or pick a sample filing. PDFs are turned into page images in the browser (PDF.js, served from our own origin); photos are resized and re-encoded in the browser, which strips photo metadata. Up to 6 pages are sent (the current ETA-9035 is 6 pages; the fields we read are on pages 1, 3 and 5). If a file has more pages than were read, the confirm page, the results and the packet all say how many.
+2. **Extraction** (`POST /api/extract`): the server calls Nebius Token Factory directly (OpenAI-compatible `chat/completions`, model `nvidia/Nemotron-3.5-Super-VL`, override with `NEBIUS_VL_MODEL`), with a strict `json_schema` response format. Every field comes back as `{value, confidence}`; `extraction.validate` normalizes the ways a filing prints dates, states, pay, units, job codes and levels, and nulls anything malformed. Fields under 0.8 confidence, and empty required fields, are shown for the user to confirm. A county name that fits more than one place ("Baltimore" in Maryland) is never guessed: the user picks one.
+   A busy or failing service gets two short retries inside a 50-second limit, and a refused `response_format` gets one plain retry. Each failure has its own message (`web.READ_ERRORS`) and logs only a reason code.
    With no `NEBIUS_API_KEY`, the route loads a sample filing and the UI says so.
 3. **Check** (`POST /api/check`): wage floor, level fit, worksite, dates and notice posting (Phase 1 rules), ranked by severity with a fix and the rule cited. Every number carries its source: OFLC table, wage year and effective dates.
 4. **Packet** (`POST /api/packet`): a two-page PDF (wage-check memo + public access file checklist under 20 CFR 655.760), built with the Python standard library.
 
-Nothing is stored. Page images live in memory for one request; our code writes no files and logs no requests.
+Nothing is stored. Page images live in memory for one request; our code writes no files and logs only a reason code and page count when a read fails.
 
 ## Environment
 | Name | Where | Purpose |
