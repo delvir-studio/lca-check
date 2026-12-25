@@ -1,0 +1,33 @@
+{
+  "id": "scan-17",
+  "description": "Three-page PDF, university, weekly pay just under Level III",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 17,
+    "dpi": 150,
+    "rotate": 2.0,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 25,
+    "city": "Pittsburgh 00000",
+    "multipage": true
+  },
+  "expected": {
+    "employer": "Example State University",
+    "employer_type": "higher_ed",
+    "job_title": "Assistant Professor of Business",
+    "soc_code": "25-1021",
+    "worksite_address": "1200 Example Hall",
+    "worksite_state": "PA",
+    "worksite_county": "Allegheny County",
+    "wage_level": "III",
+    "offered_wage": 1811,
+    "wage_unit": "week",
+    "begin_date": "2027-08-16",
+    "end_date": "2030-08-15",
+    "filing_date": "2027-03-01",
+    "notice_start": "2027-02-15",
+    "notice_end": "2027-03-01"
+  }
+}

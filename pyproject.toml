@@ -7,7 +7,7 @@ dependencies = []
 license = { text = "MIT" }
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "pillow"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

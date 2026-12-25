@@ -1,0 +1,31 @@
+{
+  "id": "scan-03",
+  "description": "Monthly pay, conversion to yearly",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 3,
+    "dpi": 150,
+    "rotate": 1.8,
+    "blur": 0.8,
+    "noise": 14,
+    "jpeg": 55,
+    "shade": 25
+  },
+  "expected": {
+    "employer": "Example Brightwater Analytics Corp",
+    "employer_type": "company",
+    "job_title": "Operations Research Analyst",
+    "soc_code": "15-2051",
+    "worksite_address": null,
+    "worksite_state": "VA",
+    "worksite_county": "Fairfax County",
+    "wage_level": "III",
+    "offered_wage": 11950,
+    "wage_unit": "month",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

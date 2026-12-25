@@ -1,0 +1,31 @@
+{
+  "id": "scan-06",
+  "description": "Hourly offer below Level III floor",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 6,
+    "dpi": 150,
+    "rotate": -2.1,
+    "blur": 0.9,
+    "noise": 20,
+    "jpeg": 70,
+    "shade": 25
+  },
+  "expected": {
+    "employer": "Example Redfern Finance Group LLC",
+    "employer_type": "company",
+    "job_title": "Accountant",
+    "soc_code": "13-2011",
+    "worksite_address": null,
+    "worksite_state": "TX",
+    "worksite_county": "Travis County",
+    "wage_level": "III",
+    "offered_wage": 42,
+    "wage_unit": "hour",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

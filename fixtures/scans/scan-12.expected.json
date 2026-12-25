@@ -1,0 +1,33 @@
+{
+  "id": "scan-12",
+  "description": "Exactly at the Level III yearly floor, stamp over the job code",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 12,
+    "dpi": 150,
+    "rotate": 0.9,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 25,
+    "city": "Denver 00000",
+    "stamp": "soc_code"
+  },
+  "expected": {
+    "employer": "Example Front Range Engineering",
+    "employer_type": "company",
+    "job_title": "Civil Engineer",
+    "soc_code": "17-2051",
+    "worksite_address": "500 Example Street",
+    "worksite_state": "CO",
+    "worksite_county": "Denver County",
+    "wage_level": "III",
+    "offered_wage": 116646.4,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "scan-10",
+  "description": "Bi-weekly pay",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 10,
+    "dpi": 150,
+    "rotate": 1.4,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 25,
+    "city": "Brooklyn 00000"
+  },
+  "expected": {
+    "employer": "Example Borough Health Partners",
+    "employer_type": "company",
+    "job_title": "Registered Nurse",
+    "soc_code": "29-1141",
+    "worksite_address": "300 Example Boulevard",
+    "worksite_state": "NY",
+    "worksite_county": "Kings County",
+    "wage_level": "III",
+    "offered_wage": 4650,
+    "wage_unit": "biweekly",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

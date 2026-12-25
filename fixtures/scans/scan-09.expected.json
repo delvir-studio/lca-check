@@ -1,0 +1,33 @@
+{
+  "id": "scan-09",
+  "description": "Weekly pay with a From-To wage range",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 9,
+    "dpi": 150,
+    "rotate": -0.5,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 25,
+    "city": "Chicago 00000",
+    "wage_to": 2100
+  },
+  "expected": {
+    "employer": "Example Lakefront Consulting LLC",
+    "employer_type": "company",
+    "job_title": "Management Analyst",
+    "soc_code": "13-1111",
+    "worksite_address": "200 Example Avenue",
+    "worksite_state": "IL",
+    "worksite_county": "Cook County",
+    "wage_level": "II",
+    "offered_wage": 1800,
+    "wage_unit": "week",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

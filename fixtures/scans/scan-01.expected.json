@@ -1,0 +1,31 @@
+{
+  "id": "scan-01",
+  "description": "Clean yearly offer above Level II",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 1,
+    "dpi": 150,
+    "rotate": 0.4,
+    "blur": 0.5,
+    "noise": 8,
+    "jpeg": 85,
+    "shade": 25
+  },
+  "expected": {
+    "employer": "Example Harbor Software Inc.",
+    "employer_type": "company",
+    "job_title": "Software Developer",
+    "soc_code": "15-1252",
+    "worksite_address": null,
+    "worksite_state": "MD",
+    "worksite_county": "Montgomery County",
+    "wage_level": "II",
+    "offered_wage": 130000,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

@@ -24,9 +24,16 @@ Abuse limits: 8 reads per IP per 10 minutes and 300 a day per server instance; 6
 
 ## Run
     python3 tools/dev.py 8816            # http://127.0.0.1:8816
-    uv run --no-project --with pytest python3 -m pytest -q
+    uv run --no-project --with pytest --with pillow python3 -m pytest -q
     npm install && npm run vendor && npx playwright test   # starts the dev servers and a mock Token Factory
     E2E_BASE_URL=https://lcacheck.delvir.co npx playwright test --project nokey   # against production
+
+## Reader accuracy test
+17 synthetic scans with their answers are in `fixtures/scans/` (redraw with `tools/make_scans.py`). With a key, this reads them all and writes `docs/ACCURACY.md`:
+
+    uv run --no-project --with pillow python3 tools/eval_live.py --price-in <usd> --price-out <usd>
+
+Prices are per 1M tokens. PDFs need `pdftoppm` (poppler).
 
 ## Deploy
 Prebuilt, no remote build minutes, from a copy outside git:

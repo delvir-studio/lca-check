@@ -1,0 +1,51 @@
+{
+  "id": "scan-15",
+  "description": "Three-page PDF with three worksites; the first is the answer",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 15,
+    "dpi": 150,
+    "rotate": -0.7,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 25,
+    "city": "Durham 00000",
+    "multipage": true,
+    "extra_worksites": [
+      {
+        "address": "900 Example Loop",
+        "city": "Raleigh 00000",
+        "county": "Wake County",
+        "state": "NC",
+        "wage": 99000,
+        "per": "Year"
+      },
+      {
+        "address": "1000 Example Drive",
+        "city": "Atlanta 00000",
+        "county": "Fulton County",
+        "state": "GA",
+        "wage": 97000,
+        "per": "Year"
+      }
+    ]
+  },
+  "expected": {
+    "employer": "Example Triangle Statistics Group",
+    "employer_type": "company",
+    "job_title": "Statistician",
+    "soc_code": "15-2041",
+    "worksite_address": "800 Example Road",
+    "worksite_state": "NC",
+    "worksite_county": "Durham County",
+    "wage_level": "II",
+    "offered_wage": 101000,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

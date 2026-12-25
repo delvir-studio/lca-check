@@ -1,0 +1,33 @@
+{
+  "id": "scan-13",
+  "description": "Very long employer name, yearly wage range",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 13,
+    "dpi": 150,
+    "rotate": -1.9,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 25,
+    "city": "Atlanta 00000",
+    "wage_to": 165000
+  },
+  "expected": {
+    "employer": "Example International Consolidated Information Technology Services and Workforce Solutions Holdings Company of North America, L.L.C.",
+    "employer_type": "company",
+    "job_title": "Computer Occupations, All Other",
+    "soc_code": "15-1299",
+    "worksite_address": "600 Example Parkway, Building C, Floor 12",
+    "worksite_state": "GA",
+    "worksite_county": "Fulton County",
+    "wage_level": "IV",
+    "offered_wage": 145000,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

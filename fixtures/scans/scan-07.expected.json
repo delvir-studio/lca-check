@@ -1,0 +1,31 @@
+{
+  "id": "scan-07",
+  "description": "Worksite county left blank",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 7,
+    "dpi": 150,
+    "rotate": 1.0,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 45,
+    "shade": 25
+  },
+  "expected": {
+    "employer": "Example Lakeshore Systems Inc.",
+    "employer_type": "company",
+    "job_title": "Computer Systems Analyst",
+    "soc_code": "15-1211",
+    "worksite_address": null,
+    "worksite_state": "FL",
+    "worksite_county": null,
+    "wage_level": "II",
+    "offered_wage": 95000,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

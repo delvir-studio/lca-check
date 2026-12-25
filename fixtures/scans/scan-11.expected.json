@@ -1,0 +1,39 @@
+{
+  "id": "scan-11",
+  "description": "One dollar a year below Level II, handwritten-style values",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 11,
+    "dpi": 150,
+    "rotate": -1.0,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 25,
+    "city": "Seattle 00000",
+    "handwritten": [
+      "offered_wage",
+      "worksite_county",
+      "job_title",
+      "begin_date",
+      "end_date"
+    ]
+  },
+  "expected": {
+    "employer": "Example Cascade Networks Inc.",
+    "employer_type": "company",
+    "job_title": "Computer Network Architect",
+    "soc_code": "15-1243",
+    "worksite_address": "400 Example Way",
+    "worksite_state": "WA",
+    "worksite_county": "King County",
+    "wage_level": "II",
+    "offered_wage": 117019.8,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

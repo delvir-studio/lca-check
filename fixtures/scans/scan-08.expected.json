@@ -1,0 +1,31 @@
+{
+  "id": "scan-08",
+  "description": "Senior lead title at Level I, uneven contrast",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 8,
+    "dpi": 150,
+    "rotate": -1.6,
+    "blur": 0.5,
+    "noise": 14,
+    "jpeg": 70,
+    "shade": 60
+  },
+  "expected": {
+    "employer": "Example Precision Tooling Co.",
+    "employer_type": "company",
+    "job_title": "Principal Industrial Engineer, Team Lead",
+    "soc_code": "17-2112",
+    "worksite_address": null,
+    "worksite_state": "MI",
+    "worksite_county": "Wayne County",
+    "wage_level": "I",
+    "offered_wage": 82000,
+    "wage_unit": "year",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}

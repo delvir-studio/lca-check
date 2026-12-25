@@ -1,0 +1,32 @@
+{
+  "id": "scan-16",
+  "description": "Low resolution scan (110 dpi)",
+  "note": "Synthetic. Made-up employer, address and numbers.",
+  "render": {
+    "seed": 16,
+    "dpi": 110,
+    "rotate": 1.5,
+    "blur": 0.5,
+    "noise": 18,
+    "jpeg": 55,
+    "shade": 25,
+    "city": "Columbus 00000"
+  },
+  "expected": {
+    "employer": "Example Buckeye Machine Works",
+    "employer_type": "company",
+    "job_title": "Mechanical Engineer",
+    "soc_code": "17-2141",
+    "worksite_address": "1100 Example Lane",
+    "worksite_state": "OH",
+    "worksite_county": "Franklin County",
+    "wage_level": "III",
+    "offered_wage": 47.95,
+    "wage_unit": "hour",
+    "begin_date": "2027-01-04",
+    "end_date": "2029-12-31",
+    "filing_date": "2026-09-16",
+    "notice_start": "2026-09-01",
+    "notice_end": "2026-09-16"
+  }
+}
