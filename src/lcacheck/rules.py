@@ -99,13 +99,17 @@ def check(lca: dict) -> Result:
         add("MISSING_WORKSITE", "error", "No worksite state and county on the filing; the wage area cannot be set.")
 
     # Wage floor
+    pay, unit = lca.get("offered_wage"), lca.get("wage_unit")
+    pay_ok = pay in (None, "") or wages.pay_fits(pay, unit, wages.ABSURD)
+    if not pay_ok:
+        add("PAY_UNLIKELY", "error", f"{pay} per {unit} does not look right, so we did not compare it with the floor.")
     level = str(lca.get("wage_level") or "").upper()
     if level and level not in LEVEL_NUM:
         add("BAD_LEVEL", "error", f'"{level}" is not a wage level (I, II, III or IV).')
     elif lca.get("soc_code") and lca.get("offered_wage") not in (None, "") and lca.get("wage_unit") and level:
         if not wages.soc_code(lca["soc_code"]):
             add("BAD_SOC", "error", f'"{lca["soc_code"]}" is not a SOC code.')
-        elif area or (state and place):
+        elif pay_ok and (area or (state and place)):
             table = "acwia" if lca.get("employer_type") == "higher_ed" else "all_industries"
             try:
                 pw = wages.prevailing_wage(lca["soc_code"], level, state=state, place=place, area=area, table=table)

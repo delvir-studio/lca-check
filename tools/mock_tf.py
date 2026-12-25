@@ -10,26 +10,30 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-MODES = ("ok", "fenced", "chatty", "reasoning", "parts", "null", "empty", "length", "length_complete", "no_schema",
-         "always_400", "auth", "busy", "error_500", "error_503", "wrong_shape", "missing_key", "truncated", "prose",
-         "not_json", "no_choices", "slow", "drip")
+MODES = ("ok", "fenced", "chatty", "reasoning", "thinking", "same_twice", "parts", "null", "empty", "length", "length_complete", "length_thinking", "no_schema",
+         "always_400", "auth", "busy", "error_500", "error_503", "wrong_shape", "missing_key", "truncated", "draft_then_other", "draft_then_broken", "draft_then_short", "nested", "prose",
+         "not_json", "no_choices", "slow", "slow_500", "slow_no_schema", "drip")
 
 
 def message(mode: str, reply: dict) -> dict:
     """The choice object for a mode."""
     good = json.dumps(reply)
     draft = json.dumps({"fields": {k: {"value": "DRAFT", "confidence": 1} for k in reply["fields"]}})
+    short = json.dumps({"fields": {k: v for k, v in reply["fields"].items() if k != "notice_end"}})
     content = {
         "fenced": f"```json\n{json.dumps(reply, indent=2)}\n```",
         "chatty": f"Here is the result:\n{good}\nLet me know if {{anything}} else is needed.",
-        "reasoning": f"<think>The form {{page 1}} has {{\"a\": 1}}. A first try: {draft} but {{no, check again}}.</think>\n{good}\n{{\"done\": true}}",
+        "reasoning": f"<think>The form {{page 1}} has {{\"a\": 1}}. Now the answer.</think>\n{good}",
+        "same_twice": f"{good}\nFinal:\n{good}", "draft_then_other": f"{draft} final {good}", "draft_then_broken": f"{draft} final {good[:-1]}",
+        "draft_then_short": f"{draft} final {short}", "nested": f'{{"thinking": oops {draft}}}', "length_thinking": None,
         "parts": [{"type": "text", "text": good[:40]}, {"type": "text", "text": good[40:]}],
         "null": None, "empty": "  \n", "length": good[:len(good) // 2], "length_complete": draft + good[:50],
         "wrong_shape": json.dumps({"answer": [1, 2, 3]}),
         "missing_key": json.dumps({"fields": {k: v for k, v in reply["fields"].items() if k != "offered_wage"}}),
         "truncated": good[:-20], "prose": "I cannot see a form on this page.",
     }.get(mode, good)
-    return {"message": {"role": "assistant", "content": content},
+    extra = {"reasoning_content": f"THOUGHTS {draft}"} if mode.endswith("thinking") else {}
+    return {"message": {"role": "assistant", "content": content, **extra},
             "finish_reason": "length" if mode.startswith("length") else "stop"}
 
 
@@ -50,13 +54,15 @@ def make_server(port: int, reply: dict, mode: str = "ok") -> ThreadingHTTPServer
                 if srv.left <= 0:
                     srv.mode, srv.left = "ok", None
             strict = body.get("response_format", {}).get("type") == "json_schema"
-            ok = (self.headers.get("Authorization") == "Bearer test-key" and (strict or mode == "no_schema")
+            ok = (self.headers.get("Authorization") == "Bearer test-key" and (strict or mode.endswith("no_schema"))
                   and any(c.get("type") == "image_url" for c in body["messages"][0]["content"]))
             if not ok or mode == "always_400":
                 return self.reply(400, b'{"error": "bad request SECRET-DETAIL"}')
-            if mode == "no_schema" and strict:
+            if mode.startswith("slow_"):
+                time.sleep(0.6)
+            if mode.endswith("no_schema") and strict:
                 return self.reply(400, b'{"error": {"message": "response_format json_schema is not supported"}}')
-            status = {"auth": 401, "busy": 429, "error_500": 500, "error_503": 503}.get(mode)
+            status = {"auth": 401, "slow_500": 500, "slow_no_schema": 500, "busy": 429, "error_500": 500, "error_503": 503}.get(mode)
             if status:
                 return self.reply(status, b'{"error": "SECRET-DETAIL"}')
             if mode == "not_json":

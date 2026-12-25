@@ -294,10 +294,11 @@ function renderResult(r) {
     body.append(el("p", "paf-rule", item.rule));
     li.append(body); paf.append(li);
   }
-  if (r.flags.some((f) => f.code === "AMBIGUOUS_AREA")) { // leave the form open on the field that needs a pick
+  const recheck = { AMBIGUOUS_AREA: ["worksite_county"], PAY_UNLIKELY: ["offered_wage", "wage_unit"] };
+  for (const k of r.flags.flatMap((f) => recheck[f.code] || [])) { // leave the form open on the fields that need a pick
     $("fields").classList.remove("folded");
-    const county = document.querySelector('.field[data-k="worksite_county"]');
-    county.classList.remove("confirmed"); county.classList.add("unsure");
+    const field = document.querySelector(`.field[data-k="${k}"]`);
+    field.classList.remove("confirmed"); field.classList.add("unsure");
   }
   clear("download-error");
   setStep("results");

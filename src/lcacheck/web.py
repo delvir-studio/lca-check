@@ -40,6 +40,7 @@ READ_ERRORS = {
     "empty_reply": (502, "We found nothing to read in that file. Try a clearer scan."),
     "cut_short": (502, "We ran out of room before we finished reading. Try a file with only the form's own pages."),
     "no_json": (502, "We could not pick out the details in that file. Check that it is an LCA, then try a clearer scan."),
+    "unclear": (502, "We could not read that file clearly. Please try again."),
     "wrong_shape": (502, "We read only part of that file. Please try again, or try a clearer scan."),
 }
 MAX_TOTAL_PAGES = 1_000_000
@@ -173,7 +174,7 @@ def extract(payload: dict, ip: str = "-") -> dict:
 def _clean_fields(raw) -> dict:
     if not isinstance(raw, dict):
         raise HttpError(400, "Missing fields.")
-    fields, _ = extraction.validate({k: {"value": raw.get(k), "confidence": 1} for k in extraction.FIELDS})
+    fields, _ = extraction.validate({k: {"value": raw.get(k), "confidence": 1} for k in extraction.FIELDS}, confirmed=True)
     return fields
 
 

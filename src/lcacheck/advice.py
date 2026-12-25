@@ -4,16 +4,17 @@ from __future__ import annotations
 from . import wages
 
 # Order inside a severity: the problems that stop a filing first.
-ORDER = ("BELOW_FLOOR", "MISSING_WORKSITE", "AMBIGUOUS_AREA", "UNKNOWN_AREA", "BAD_SOC", "BAD_LEVEL", "MISSING_FIELD",
+ORDER = ("BELOW_FLOOR", "PAY_UNLIKELY", "MISSING_WORKSITE", "AMBIGUOUS_AREA", "UNKNOWN_AREA", "BAD_SOC", "BAD_LEVEL", "MISSING_FIELD",
          "PERIOD_INVERTED", "PERIOD_TOO_LONG", "FILED_TOO_EARLY", "POSTING_TOO_SHORT", "WAGE_UNAVAILABLE",
          "LEVEL_MISMATCH", "POSTING_OUT_OF_WINDOW", "FILING_OUTSIDE_WAGE_YEAR", "PAGES_LEFT_OUT")
 SEVERITY_RANK = {"error": 0, "warning": 1}
 
 FIXES = {
     "BELOW_FLOOR": ("Pay is below the floor", "Raise the offered wage to at least the prevailing wage. Or check that the job code, county and level are right.", "20 CFR 655.731(a)"),
+    "PAY_UNLIKELY": ("Check the wage and its unit", "Fix the offered wage, or pick the pay period that goes with it. Then check again.", "20 CFR 655.731(a)"),
     "MISSING_WORKSITE": ("Worksite is missing", "Add the state and county where the work happens. The wage depends on the place.", "20 CFR 655.731(a)(2)"),
     "UNKNOWN_AREA": ("County not found", "Check the county name. Pick it from the list so it matches the wage tables.", "20 CFR 655.731(a)(2)"),
-    "AMBIGUOUS_AREA": ("Pick one county", "More than one place in this state has that name. Pick the right one in the County field, then check again.", "20 CFR 655.731(a)(2)"),
+    "AMBIGUOUS_AREA": ("Pick one place", "That name can mean more than one place. Pick the right one in the County field, then check again.", "20 CFR 655.731(a)(2)"),
     "BAD_SOC": ("Job code is not valid", "Use a six-digit job code like 15-1252. You can look it up on O*NET.", "20 CFR 655.731(a)(2)"),
     "BAD_LEVEL": ("Wage level is not valid", "Pick Level I, II, III or IV.", "20 CFR 655.731(a)(2)"),
     "MISSING_FIELD": ("A field is empty", "Find this field on the form and fill it in. The check needs it.", "Form ETA-9035"),

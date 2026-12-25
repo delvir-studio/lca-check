@@ -53,7 +53,7 @@ def soc_code(text) -> str | None:
 
 
 # Words that say what kind of place a name is, longest first. "co" is the short form of County.
-PLACE_KINDS = (("city and borough", "county"), ("planning region", "county"), ("census area", "county"),
+PLACE_KINDS = (("city and borough", "county"), ("city and county", "county"), ("planning region", "county"), ("census area", "county"),
                ("municipality", "county"), ("municipio", "county"), ("borough", "county"), ("parish", "county"),
                ("county", "county"), ("co", "county"), ("city", "city"))
 
@@ -88,22 +88,56 @@ def _place_index(state: str) -> tuple[tuple[str, str, str, str | None], ...]:
     return tuple(out)
 
 
-def match_places(state: str, place: str) -> list[str]:
-    """Every place in the state that this name can mean. A county and a city never stand in for each other."""
+@lru_cache(maxsize=None)
+def _title_cities(state: str) -> dict[str, tuple[str, ...]]:
+    """City name -> codes of the areas whose title names it. "Houston-Pasadena-The Woodlands, TX" names three."""
+    out: dict[str, set[str]] = {}
+    for code, title in _load(f"geo/{state}.json")["areas"].items():
+        cities, comma, _ = title.rpartition(",")
+        if not comma:  # "Kansas nonmetropolitan area" names no city
+            continue
+        parts = [p for p in re.split(r"[-/]+", cities) if p]
+        for i in range(len(parts)):  # joined runs too: Winston-Salem is one city
+            for j in range(i + 1, len(parts) + 1):
+                words = re.sub(r"^urban | town$", "", _place_words(" ".join(parts[i:j])))
+                out.setdefault(words.replace(" ", ""), set()).add(code)
+    return {city: tuple(sorted(codes)) for city, codes in out.items()}
+
+
+def _match(state: str, place: str) -> tuple[list[str], bool]:
+    """(every place in the state that this name can mean, whether a single match is certain).
+
+    A county and a city never stand in for each other. A bare name that is also a city named in another area's
+    title ("Houston" in Texas) returns that title too. "Marion, AR" is how a city is written, so it is not certain.
+    """
     head, comma, tail = place.rpartition(",")
-    if comma and _place_words(tail).replace(" ", "") in (state.lower(), _place_words(state_names()[state]).replace(" ", "")):
+    with_state = bool(comma) and _place_words(tail).replace(" ", "") in (
+        state.lower(), _place_words(state_names()[state]).replace(" ", ""))
+    if with_state:
         place = head
+        head, comma, tail = place.rpartition(",")
+    if comma and _place_words(tail).removesuffix(" of") in {word for word, _ in PLACE_KINDS} and _place_words(tail).endswith(" of"):
+        place = f"{tail} {head}"  # "Fairfax, City of"
     whole = _place_words(place)
     base, kind = _split_kind(whole)
     whole, base = whole.replace(" ", ""), base.replace(" ", "")
     if not whole:
-        return []
+        return [], False
     index = _place_index(state)
     exact = [name for name, full, _, _ in index if full == whole]
     if exact:
-        return exact
-    return [name for name, _, b, k in index
-            if b == whole or (kind and b == base and k in (kind, None))]
+        return exact, True
+    named = [name for name, _, b, k in index if kind and b == base and k in (kind, None)]
+    bare = [name for name, _, b, _ in index if b == whole and name not in named]
+    if bare:
+        geo = _load(f"geo/{state}.json")
+        codes = {code for name, code in geo["places"] if name in bare}
+        bare += [geo["areas"][c] for c in _title_cities(state).get(whole, ()) if c not in codes]
+    return named + bare, not (bare and with_state)
+
+
+def match_places(state: str, place: str) -> list[str]:
+    return _match(state, place)[0]
 
 
 @lru_cache(maxsize=None)
@@ -123,17 +157,19 @@ def resolve_area(state: str | None, place: str | None, area: str | None = None) 
     state, place = state.strip().upper(), str(place)
     if state not in state_names():
         raise WageError(f"No wage data for state {state}.", "worksite")
-    geo = _load(f"geo/{state}.json")
-    found = match_places(state, place)
-    if len(found) == 1:
+    geo, want, found, certain = _load(f"geo/{state}.json"), _place_words(place).replace(" ", ""), [], False
+    if not re.search(r"[^\w\s.,'\u2018\u2019\u02bc`\u00b4&()/\u2010-\u2014\x81-]|_", place):  # "Kent?" is not a clean read; \x81 is in a table title
+        for code, name in geo["areas"].items():  # a full area title always means that area
+            if want and _place_words(name).replace(" ", "") == want:
+                return code, name
+        found, certain = _match(state, place)
+    if len(found) == 1 and certain:
         code = dict(geo["places"])[found[0]]
         return code, geo["areas"].get(code, _load(f"wages/{code}.json")["areaName"])
+    if len(found) == 1:
+        raise WageError(f'"{place}" may be a city. If you mean {found[0]}, enter that name.', "worksite", tuple(found))
     if found:
         raise WageError(f'"{place}" could be {" or ".join(found)}. Pick one.', "worksite", tuple(found))
-    want = _place_words(place)
-    for code, name in geo["areas"].items():
-        if want and _place_words(name) == want:
-            return code, name
     raise WageError(f'"{place}" is not a known county or area in {state}.', "worksite")
 
 
@@ -179,6 +215,17 @@ def prevailing_wage(soc, level, *, state=None, place=None, area=None, table="all
     else:
         hourly, yearly, kind = value, (value * HOURS_PER_YEAR).quantize(CENT, rounding=ROUND_HALF_UP), "hourly"
     return Prevailing(code, table, area_code, area_name, level, kind, hourly, yearly, m["wageYear"])
+
+
+# Pay outside UNUSUAL is not taken from a scan until the user picks the unit: a yearly salary read as monthly, weekly
+# or hourly falls outside. Pay outside ABSURD gets no verdict at all, even when typed in.
+UNUSUAL = {"hour": (7, 500), "week": (250, 10_000), "biweekly": (500, 20_000), "month": (1_000, 35_000), "year": (15_000, 1_500_000)}
+ABSURD = {"hour": (1, 1_500), "week": (20, 60_000), "biweekly": (40, 120_000), "month": (80, 260_000), "year": (1_000, 3_120_000)}
+
+
+def pay_fits(amount, unit: str | None, bounds: dict) -> bool:
+    low, high = bounds.get(unit, (0, float("inf")))
+    return low <= float(amount) <= high
 
 
 def annualize(amount, unit: str) -> tuple[Decimal, Decimal]:
