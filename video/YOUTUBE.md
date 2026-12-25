@@ -27,6 +27,6 @@ Accuracy: 99.6% of fields right on 17 synthetic test filings. No real certified 
 2:02 Accuracy, cost and where to try it
 
 All employers and filings shown are made up. Not legal advice. Not affiliated with the U.S. Department of Labor. Made for the Nebius AI Builder Hackathon.
-The uploads, the wait and the reads were recorded on the live site. The two result screens for the first filing were recorded on a local copy of the same code. The mouse pointer is drawn in, the page is enlarged, and pauses between steps are cut.
+Recorded on the live site. The mouse pointer is drawn in, the page is enlarged, and pauses between steps are cut.
 Nebius, NVIDIA and Nemotron are named only to say what the project uses. No endorsement is implied.
 The narration is a computer-generated voice.

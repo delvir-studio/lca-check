@@ -1,4 +1,5 @@
 """The submission pack says only what the test results and the code say: write-up, film script, cards, captions, limits."""
+import difflib
 import json
 import re
 import statistics
@@ -110,7 +111,7 @@ def test_film_length_chapters_and_captions():
 
 def test_film_clips_run_at_real_speed_and_keep_the_wait():
     take, a, b = build.CLIPS["read"]
-    assert (take, a) == ("county", 0.0) and b >= 11.75  # the read came back at 11.75 s
+    assert (take, a) == ("county", 0.0) and b >= 11.82  # the read came back at 11.82 s
     assert SCENES["read"]["dur"] >= b - a
     assert "setpts=PTS-STARTPTS" in read("video/build.py") and "playback-rate" not in PAGE
 
@@ -149,7 +150,19 @@ def test_video_notes_are_the_same_in_both_places():
     for line in ("Nebius, NVIDIA and Nemotron are named only to say what the project uses. No endorsement is implied.",
                  "The mouse pointer is drawn in, the page is enlarged, and pauses between steps are cut."):
         assert line in WRITEUP and line in YOUTUBE
-    if any(take.endswith("-local") for take, _, _ in build.CLIPS.values()):  # say so for as long as it is so
-        assert "were recorded on a local copy of the same code" in WRITEUP and "were recorded on a local copy of the same code" in YOUTUBE
-    else:
-        assert "Recorded on the live site." in WRITEUP and "Recorded on the live site." in YOUTUBE
+    note = "Recorded on the live site. The mouse pointer is drawn in, the page is enlarged, and pauses between steps are cut."
+    assert note in WRITEUP and note in YOUTUBE and "local copy" not in WRITEUP + YOUTUBE + SPEC
+    assert {take for take, _, _ in build.CLIPS.values()} == {"county", "stamp"}  # the live takes; local ones end in -local
+
+
+def test_captions_follow_the_voice():
+    clock = lambda t: sum(float(x) * m for x, m in zip(t.replace(",", ".").split(":"), (3600, 60, 1)))  # noqa: E731
+    cues = [(clock(a), clock(b)) for a, b in re.findall(r"(\S+) --> (\S+)", CAPTIONS)]
+    assert all(b - a > 0.5 for a, b in cues) and all(a[1] <= b[0] + 0.002 for a, b in zip(cues, cues[1:])) and cues[-1][1] <= TIMING["total"]
+    lines = {round(l["start"], 2) for l in TIMING["lines"]}
+    assert lines <= {round(a, 2) for a, _ in cues}  # every spoken line starts a caption
+    heard = json.loads(read("video/words.json"))
+    plain = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())  # noqa: E731
+    for i, l in LINES.items():
+        same = difflib.SequenceMatcher(None, plain(l["text"]), plain("".join(w[0] for w in heard[i]))).ratio()
+        assert same > 0.93, (i, same)

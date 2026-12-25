@@ -10,11 +10,9 @@ RULES:   under 3 minutes; footage of the working project; audio that explains th
 
 ## What is real
 
-- The uploads, the wait, the reads, the second filing's result and the packet are https://lcacheck.delvir.co, recorded on 2026-12-25 by
-  `capture/live.mjs`: two uploads, two paid reads.
-- The first filing's two result screens (0:47 to 1:11) are a local copy of the same code, because it had a layout fix the live site did not
-  have yet. The figures are the ones the live site gave in the same steps.
-- Every clip plays at the speed it happened. The first read is shown whole: the answer came back 9.8 seconds after the drop.
+- Every screen of the site is https://lcacheck.delvir.co, recorded on 2026-12-25 by `capture/live.mjs`. The first filing was recorded after that
+  day's release. The second was recorded earlier the same day, before a style change that made the two big pay figures a little smaller.
+- Every clip plays at the speed it happened. The first read is shown whole: the answer came back 9.9 seconds after the drop.
 - Left out, with a note on screen: the 6-second wait of the second read. Also left out: pauses and scrolling between steps.
 - If the voice runs longer than a clip, the last frame is held.
 - Added to the page for the film: a drawn mouse pointer (a headless browser has none) and 1.5x zoom. Nothing else was changed.
@@ -23,7 +21,7 @@ RULES:   under 3 minutes; footage of the working project; audio that explains th
 
 ## Script and shots
 
-The words are in `narration.json`, the times in `timing.json`.
+The words are in `narration.json`, the times in `timing.json`, and when each word is spoken in `words.json` (for the captions).
 
 | Time | Scene | On screen | Voice |
 |---|---|---|---|
@@ -31,8 +29,8 @@ The words are in `narration.json`, the times in `timing.json`.
 | 0:10 | doc | The sample scan; boxes on County, the $110,000 wage and the $100,838.40 floor on the form | It looks fine |
 | 0:25 | read | Live: drop, wait, read. "Live site, real speed" | The real wait, on Nebius Token Factory |
 | 0:37 | confirm | Live: County is marked "Please check"; "Richmond city" is typed; the check is run | Two Richmonds, so it asks |
-| 0:47 | below | Local copy: below the floor, $116,646.40, short by $6,646.40, what to do | The gap |
-| 1:01 | rural | Local copy: "Richmond County" instead; the same pay meets the floor | Why it never guesses |
+| 0:47 | below | Live: below the floor, $116,646.40, short by $6,646.40, what to do | The gap |
+| 1:01 | rural | Live: "Richmond County" instead; the same pay meets the floor | Why it never guesses |
 | 1:11 | stamp, second | A scan with a stamp across the pay, then live: $40 against $39.88, meets the floor | The second filing |
 | 1:25 | packet | Live: the public access file, download, the two packet pages, close enough to read | What the packet holds |
 | 1:40 | nebius | Our server, Nebius Token Factory with NVIDIA Nemotron 3.5 Super VL, our own code; the endpoint, model id and format | How it uses Nebius |
@@ -56,6 +54,7 @@ From the repository root; needs ffmpeg, poppler and Node. Steps 1 and 2 are only
     npx --yes hyperframes@0.10.46 check
     ./render.sh                                                                # 4. render and level the sound
 
-The local result screens are the same script run against `tools/dev.py` and `tools/mock_tf.py` (free): give `live.mjs` the local address as
-its second argument. Once the live site has the layout fix, record `county` there again and set `below` and `rural` in `build.py` to that take.
+To rehearse for free, run `tools/dev.py` with `tools/mock_tf.py` and give `live.mjs` the local address as its second argument; that take goes to
+its own folder and is never used in the film. A failed take leaves the reason in `log.txt`. `CHROME_SHELL` picks the browser build: the film used
+headless Chromium build 1243, because one take with 1260 stopped halfway and left blank squares.
 The click sound (`assets/sfx/click.mp3`) comes with HyperFrames and is not in git.

@@ -13,56 +13,56 @@
   {
    "id": "read",
    "start": 25.21,
-   "dur": 11.9
+   "dur": 11.97
   },
   {
    "id": "confirm",
-   "start": 37.11,
+   "start": 37.18,
    "dur": 10.6
   },
   {
    "id": "below",
-   "start": 47.71,
+   "start": 47.78,
    "dur": 13.32
   },
   {
    "id": "rural",
-   "start": 61.03,
+   "start": 61.1,
    "dur": 10.3
   },
   {
    "id": "stamp",
-   "start": 71.33,
+   "start": 71.4,
    "dur": 3.57
   },
   {
    "id": "second",
-   "start": 74.9,
+   "start": 74.97,
    "dur": 11.0
   },
   {
    "id": "packet",
-   "start": 85.9,
+   "start": 85.97,
    "dur": 14.4
   },
   {
    "id": "nebius",
-   "start": 100.3,
+   "start": 100.37,
    "dur": 22.16
   },
   {
    "id": "accuracy",
-   "start": 122.46,
+   "start": 122.53,
    "dur": 13.97
   },
   {
    "id": "cost",
-   "start": 136.44,
+   "start": 136.51,
    "dur": 6.31
   },
   {
    "id": "close",
-   "start": 142.75,
+   "start": 142.82,
    "dur": 7.41
   }
  ],
@@ -98,94 +98,94 @@
   {
    "id": "confirm",
    "scene": "confirm",
-   "start": 37.41,
+   "start": 37.48,
    "local": 0.3,
    "dur": 9.41
   },
   {
    "id": "below",
    "scene": "below",
-   "start": 48.11,
+   "start": 48.18,
    "local": 0.4,
    "dur": 12.42
   },
   {
    "id": "rural",
    "scene": "rural",
-   "start": 61.63,
+   "start": 61.7,
    "local": 0.6,
    "dur": 5.82
   },
   {
    "id": "stamp1",
    "scene": "stamp",
-   "start": 71.83,
+   "start": 71.9,
    "local": 0.5,
    "dur": 2.47
   },
   {
    "id": "stamp2",
    "scene": "second",
-   "start": 78.5,
+   "start": 78.57,
    "local": 3.6,
    "dur": 6.46
   },
   {
    "id": "packet",
    "scene": "packet",
-   "start": 86.3,
+   "start": 86.37,
    "local": 0.4,
    "dur": 7.89
   },
   {
    "id": "neb1",
    "scene": "nebius",
-   "start": 100.8,
+   "start": 100.87,
    "local": 0.5,
    "dur": 6.1
   },
   {
    "id": "neb2",
    "scene": "nebius",
-   "start": 107.35,
+   "start": 107.42,
    "local": 7.05,
    "dur": 7.04
   },
   {
    "id": "neb3",
    "scene": "nebius",
-   "start": 114.84,
+   "start": 114.91,
    "local": 14.54,
    "dur": 6.72
   },
   {
    "id": "acc1",
    "scene": "accuracy",
-   "start": 122.96,
+   "start": 123.03,
    "local": 0.5,
    "dur": 7.21
   },
   {
    "id": "acc2",
    "scene": "accuracy",
-   "start": 130.62,
+   "start": 130.69,
    "local": 8.16,
    "dur": 5.01
   },
   {
    "id": "cost",
    "scene": "cost",
-   "start": 136.94,
+   "start": 137.01,
    "local": 0.5,
    "dur": 5.01
   },
   {
    "id": "close",
    "scene": "close",
-   "start": 143.25,
+   "start": 143.32,
    "local": 0.5,
    "dur": 2.71
   }
  ],
- "total": 150.16
+ "total": 150.23
 }

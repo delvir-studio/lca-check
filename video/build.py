@@ -1,7 +1,7 @@
 # Builds the film's project from the recordings, the voice and the test results: clips, stills, timing.json, index.html, captions.srt.
 #   python3 build.py [--no-media]      (--no-media: keep the clips and stills already made)
 # Numbers about the reader come from docs/ACCURACY.md through facts(); nothing is typed twice.
-import json, re, statistics, subprocess, sys
+import difflib, json, re, statistics, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,12 +16,11 @@ def facts() -> dict:
             "scans": re.search(r"(\d+) synthetic scans", t)[1], "cost": f"${statistics.mean(cost):.4f}"}
 
 
-# county-local: the same steps on a local copy of the code, for the result screens (see SPEC.md).
 # clip name: (take, from, to) in seconds of the recording. Every clip plays at the speed it happened.
-CLIPS = {"read": ("county", 0.0, 11.9), "confirm": ("county", 11.8, 22.4), "below": ("county-local", 12.66, 23.3),
-         "rural": ("county-local", 24.2, 34.38), "second": ("stamp", 11.6, 22.6), "packet": ("stamp", 22.9, 30.6)}
+CLIPS = {"read": ("county", 0.0, 11.97), "confirm": ("county", 11.87, 22.47), "below": ("county", 22.62, 33.3),
+         "rural": ("county", 34.17, 44.55), "second": ("stamp", 11.6, 22.6), "packet": ("stamp", 22.9, 30.6)}
 # scene: (voice lines, lead, tail, shortest)
-SCENES = [("hook", ["hook"], 0.5, 0.6, 0), ("doc", ["doc"], 0.5, 0.7, 0), ("read", ["read1", "read2"], 0.4, 0.4, 11.9),
+SCENES = [("hook", ["hook"], 0.5, 0.6, 0), ("doc", ["doc"], 0.5, 0.7, 0), ("read", ["read1", "read2"], 0.4, 0.4, 11.97),
           ("confirm", ["confirm"], 0.3, 0.5, 10.6), ("below", ["below"], 0.4, 0.5, 10.6), ("rural", ["rural"], 0.6, 0.8, 10.3),
           ("stamp", ["stamp1"], 0.5, 0.6, 0), ("second", ["stamp2"], 3.6, 0.8, 11.0), ("packet", ["packet"], 0.4, 0.8, 14.4),
           ("nebius", ["neb1", "neb2", "neb3"], 0.5, 0.9, 0), ("accuracy", ["acc1", "acc2"], 0.5, 0.8, 0), ("cost", ["cost"], 0.5, 0.8, 0),
@@ -72,7 +71,19 @@ def timing() -> dict:
     return out
 
 
+def cue_starts(cues: list[str], words: list, dur: float) -> list[float]:
+    """When each caption's first word is spoken, from the word times of that voice line."""
+    key = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())
+    script, first = [], []
+    for c in cues:
+        first.append(len(script)); script += [key(w) for w in c.split()]
+    match = {a + k: b + k for a, b, n in difflib.SequenceMatcher(None, script, [key(w[0]) for w in words], autojunk=False).get_matching_blocks() for k in range(n)}
+    near = lambda i: words[match[i]][1] if i in match else words[min(len(words) - 1, round(i * len(words) / len(script)))][1]
+    return [0.0] + [min(dur, near(i)) for i in first[1:]]
+
+
 def captions(tim: dict):
+    heard = json.loads((HERE / "words.json").read_text())
     said = {l["id"]: l["text"] for l in json.loads((HERE / "narration.json").read_text())["lines"]}
     stamp = lambda t: "{:02}:{:02}:{:02},{:03}".format(*(lambda ms: (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60, ms % 1000))(round(t * 1000)))
     out = []
@@ -85,10 +96,8 @@ def captions(tim: dict):
                     cut = min((m.start() for m in re.finditer(" ", s)), key=lambda k: abs(k - len(s) // 2))
                 cues.append(s[:cut + 1].strip()); s = s[cut + 1:].strip()
             cues.append(s)
-        size = [len(c) + 14 * len(re.findall(r"\$[\d,.]+", c)) for c in cues]  # an amount takes longer to say than to read
-        a, b, done = l["start"], l["start"] + l["dur"], 0
-        for c, n in zip(cues, size):
-            t0 = a + (b - a) * done / sum(size); done += n; t1 = a + (b - a) * done / sum(size)
+        starts = [l["start"] + t for t in cue_starts(cues, heard[l["id"]], l["dur"])]
+        for c, t0, t1 in zip(cues, starts, [*starts[1:], l["start"] + l["dur"]]):
             if len(c) > 42:
                 i = min((m.start() for m in re.finditer(" ", c)), key=lambda k: abs(k - len(c) // 2)); c = c[:i] + "\n" + c[i + 1:]
             out.append(f"{len(out) + 1}\n{stamp(t0)} --> {stamp(t1)}\n{c}\n")
@@ -128,7 +137,7 @@ response_format  json_schema, strict</pre>'''),
         clip("close", '<div class="mark"><i></i>LCA Check</div><h1 id="cl1">Check the wage before you file.</h1><p class="url" id="cl2">lcacheck.delvir.co</p><p class="note" id="cl3">Not legal advice. Sample employers are made up; the wage tables are the Department of Labor\'s. A Delvir product.</p>', "end"),
     ]
     sound = [f'<audio id="a-{l["id"]}" class="clip" src="{W}/voice/{l["id"]}.wav" data-start="{l["start"]}" data-duration="{l["dur"]}" data-track-index="5" data-volume="1"></audio>' for l in tim["lines"]]
-    clicks = [at("read", 1.85), at("confirm", 10.45), at("rural", 5.15), at("second", 5.65), at("packet", 5.75)]
+    clicks = [at("read", 1.85), at("confirm", 10.5), at("rural", 5.15), at("second", 5.65), at("packet", 5.75)]
     sound += [f'<audio id="fx-{i}" class="clip" src="{W}/sfx/click.mp3" data-start="{t}" data-duration="0.37" data-track-index="6" data-volume="0.5"></audio>' for i, t in enumerate(clicks)]
     js = f'''
 const tl = gsap.timeline({{ paused: true }});
@@ -150,7 +159,7 @@ tl.to("#pk2", {{ y: -290, duration: 1.4, ease: "power2.inOut" }}, {at("packet", 
 up("#n1", {at("nebius", 0.05)}); up("#ncode", {at("nebius", 0.5)}); draw("#a1", {at("nebius", 1.2)}); up("#n2", {at("nebius", 1.5)});
 up("#n2m", {L["neb2"] + 0.4:.2f}); up("#n2f", {L["neb2"] + 4.0:.2f}); draw("#a2", {L["neb3"] + 1.8:.2f}); up("#n3", {L["neb3"] + 2.1:.2f});
 up(".th", {at("accuracy", 0.4)}, 0.05); up("#ac1", {L["acc1"] + 2.4:.2f}); up("#ac2", {L["acc1"] + 5.2:.2f}); up("#ac3", {L["acc2"]:.2f});
-up("#co1", {at("cost", 0.6)}); up("#co2", {L["cost"] + 2.4:.2f});
+up("#co1", {at("cost", 0.0)}); up("#co2", {L["cost"] + 2.4:.2f});
 up("#cl1", {at("close", 0.6)}); up("#cl2", {at("close", 1.4)}); up("#cl3", {at("close", 2.0)});
 window.__timelines = window.__timelines || {{}}; window.__timelines["main"] = tl;'''
     css = '''

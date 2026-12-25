@@ -2,9 +2,9 @@
 //   node video/capture/live.mjs <take: county|stamp> [base URL]        default base: https://lcacheck.delvir.co
 // Each run on the live site uploads one sample filing: one paid read, about a third of a cent.
 // Writes video/raw/<take>/ : frames, frames.txt (frame times), marks.json (when each step happened), and the packet.
-// The mouse pointer is drawn into the page (a headless browser has none). Nothing else on the page is changed.
+// The mouse pointer is drawn into the page (a headless browser has none) and the page is enlarged 1.5 times. Nothing else is changed.
 import { chromium } from "@playwright/test";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 
 const take = process.argv[2], base = process.argv[3] || "https://lcacheck.delvir.co";
@@ -15,10 +15,13 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(`${out}/f`, { recursive
 const cache = `${homedir()}/Library/Caches/ms-playwright`;
 const shell = readdirSync(cache).filter((d) => d.startsWith("chromium_headless_shell-")).sort().reverse()
   .map((d) => `${cache}/${d}/chrome-headless-shell-mac-arm64/chrome-headless-shell`).find(existsSync);
-const browser = await chromium.launch({ executablePath: shell });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_SHELL || shell });
 const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 }, acceptDownloads: true })).newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
+const note = (t) => appendFileSync(`${out}/log.txt`, `${new Date().toISOString()} ${t}\n`); // a failed take still says why
+page.on("crash", () => note("the page crashed")); browser.on("disconnected", () => note("the browser closed"));
+process.on("uncaughtException", (e) => { note(e.stack); console.error(e); process.exit(1); });
 await page.goto(base); await page.waitForSelector("html[data-ready='1']");
 await page.evaluate(() => {
   document.documentElement.style.zoom = 1.5; // larger text for the film, like Cmd-plus in a browser
