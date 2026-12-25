@@ -15,6 +15,7 @@ POSTING_WINDOW_DAYS = 30  # notice goes up on or within 30 days before filing
 # Title words and the lowest / highest level they fit. Heuristic, reported as a warning.
 MIN_LEVEL_WORDS = {"principal": 3, "director": 3, "head": 3, "chief": 3, "staff": 2, "senior": 2, "sr": 2, "lead": 2, "manager": 2}
 MAX_LEVEL_WORDS = {"intern": 1, "junior": 2, "jr": 2, "entry": 1, "trainee": 1, "associate": 2, "assistant": 2}
+PAY_WORDS = {"week": "weekly", "biweekly": "two-week", "month": "monthly", "year": "yearly"}
 LEVEL_NUM = {"I": 1, "II": 2, "III": 3, "IV": 4}
 
 REQUIRED = ("employer", "job_title", "soc_code", "wage_level", "offered_wage", "wage_unit", "begin_date", "end_date")
@@ -130,7 +131,10 @@ def check(lca: dict) -> Result:
                         f"Offered {lca['offered_wage']} per {lca['wage_unit']} is below the Level {level} prevailing wage "
                         f"of {pwv} per {unit} in {pw.area_name}; short by {res['short']} per {unit}.")
                 if far := wages.far_from_usual(pay, lca["wage_unit"], **where):
-                    add("PAY_UNUSUAL", "warning", f"This pay is far {far} the usual range for this job and place.")
+                    msg = f"This pay is far {far} the usual range for this job and place."
+                    if far == "above" and (units := wages.typical_as(pay, lca["wage_unit"], **where)):
+                        msg += f" This amount would be typical as {' or '.join(PAY_WORDS[u] for u in units)} pay. Check the pay period."
+                    add("PAY_UNUSUAL", "warning", msg)
             except wages.WageError as e:
                 code = "AMBIGUOUS_AREA" if e.candidates else "UNKNOWN_AREA" if e.field == "worksite" else "WAGE_UNAVAILABLE"
                 add(code, "warning" if code == "WAGE_UNAVAILABLE" else "error", e.reason)

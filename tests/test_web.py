@@ -81,7 +81,7 @@ def test_upstream_failure_is_502_without_details(monkeypatch):
 
 def test_rate_limit_per_address(monkeypatch):
     monkeypatch.setenv("NEBIUS_API_KEY", "k")
-    monkeypatch.setattr(extraction.TokenFactoryExtractor, "extract_pages", lambda self, pages: ({}, {}))
+    monkeypatch.setattr(extraction.TokenFactoryExtractor, "extract_pages", lambda self, pages, timeout: ({}, {}))
     body = {"pages": [{"mime": "image/png", "data": base64.b64encode(PNG).decode()}]}
     codes = [call("POST", "/api/extract", body, ip="203.0.113.5")[0] for _ in range(web.RATE_PER_IP[0] + 1)]
     assert codes[:-1] == [200] * web.RATE_PER_IP[0] and codes[-1] == 429

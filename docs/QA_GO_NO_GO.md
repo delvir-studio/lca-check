@@ -23,6 +23,6 @@ Walked top to bottom on production with `E2E_BASE_URL=https://lcacheck.delvir.co
 GO for judges in sample mode.
 
 Live reading: GO as of 2026-12-25.
-- Accuracy run (`docs/ACCURACY.md`): 17 synthetic scans, 99.6% of fields right, 100% wage-verdict agreement, about $0.0034 and 9.6 s per document on average, slowest 15.8 s.
+- Accuracy run: PASS on synthetic scans. The current figures (fields right, wage-verdict agreement, time and cost per document) are in `docs/ACCURACY.md`.
 - Live check on the production site the same day, done by the orchestrator: scan-12 uploaded through the page. All fields were read correctly, including a job code under a stamp. The verdict was "meets the floor" at exactly the floor, $116,646.40. The console was clean.
 - Limit: the test set is synthetic. No real certified filing has been tested.

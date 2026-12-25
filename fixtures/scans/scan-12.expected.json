@@ -10,6 +10,7 @@
     "noise": 14,
     "jpeg": 70,
     "shade": 25,
+    "street": "500 Example Street",
     "city": "Denver 00000",
     "stamp": "soc_code"
   },
@@ -18,7 +19,7 @@
     "employer_type": "company",
     "job_title": "Civil Engineer",
     "soc_code": "17-2051",
-    "worksite_address": "500 Example Street",
+    "worksite_address": "500 Example Street, Denver, CO 00000",
     "worksite_state": "CO",
     "worksite_county": "Denver County",
     "wage_level": "III",

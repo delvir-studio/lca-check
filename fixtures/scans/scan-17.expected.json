@@ -10,6 +10,7 @@
     "noise": 14,
     "jpeg": 70,
     "shade": 25,
+    "street": "1200 Example Hall",
     "city": "Pittsburgh 00000",
     "multipage": true
   },
@@ -18,7 +19,7 @@
     "employer_type": "higher_ed",
     "job_title": "Assistant Professor of Business",
     "soc_code": "25-1021",
-    "worksite_address": "1200 Example Hall",
+    "worksite_address": "1200 Example Hall, Pittsburgh, PA 00000",
     "worksite_state": "PA",
     "worksite_county": "Allegheny County",
     "wage_level": "III",

@@ -10,6 +10,7 @@
     "noise": 14,
     "jpeg": 70,
     "shade": 25,
+    "street": "300 Example Boulevard",
     "city": "Brooklyn 00000"
   },
   "expected": {
@@ -17,7 +18,7 @@
     "employer_type": "company",
     "job_title": "Registered Nurse",
     "soc_code": "29-1141",
-    "worksite_address": "300 Example Boulevard",
+    "worksite_address": "300 Example Boulevard, Brooklyn, NY 00000",
     "worksite_state": "NY",
     "worksite_county": "Kings County",
     "wage_level": "III",

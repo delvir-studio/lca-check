@@ -166,7 +166,8 @@ def _pages(payload: dict) -> list[tuple[bytes, str]]:
     return out
 
 
-def extract(payload: dict, ip: str = "-") -> dict:
+def extract(payload: dict, ip: str = "-", spent: float = 0) -> dict:
+    """spent: seconds the upload already took. The host's limit covers both, so a slow upload leaves less time to read."""
     if payload.get("sample"):
         fields, conf = _from_fixture(str(payload["sample"]))
         return {"mode": "sample", "fields": fields, "confidence": conf, "low": _low(fields, conf)}
@@ -179,7 +180,8 @@ def extract(payload: dict, ip: str = "-") -> dict:
     if _limited(f"ip:{ip}", RATE_PER_IP) or _limited("global", RATE_GLOBAL):
         raise HttpError(429, "Too many files in a short time. Please wait a few minutes.", "rate_limited")
     try:
-        fields, conf = extraction.TokenFactoryExtractor().extract_pages(pages)
+        fields, conf = extraction.TokenFactoryExtractor().extract_pages(
+            pages, timeout=min(extraction.TOTAL_SECONDS, extraction.HOST_SECONDS - 5 - spent))
     except extraction.ReadError as e:
         status, message = READ_ERRORS.get(e.reason, READ_ERRORS["bad_reply"])
         raise HttpError(status, message, "read_failed") from None
@@ -270,7 +272,7 @@ def error(status: int, code: str, message: str) -> tuple[int, dict, bytes]:
     return status, JSON_HEADERS, json.dumps({"error": code, "message": message}).encode()
 
 
-def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-") -> tuple[int, dict, bytes]:
+def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-", spent: float = 0) -> tuple[int, dict, bytes]:
     """One entry point: returns (status, headers, body)."""
     def ok(data, status=200):
         return status, JSON_HEADERS, json.dumps(data).encode()
@@ -292,7 +294,7 @@ def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-") -> t
             if not isinstance(payload, dict):
                 raise HttpError(400, "The request could not be read.")
             if route == "/api/extract":
-                return ok(extract(payload, ip))
+                return ok(extract(payload, ip, spent))
             result = run_check(payload.get("fields"), payload.get("pages"), payload.get("pay_confirmed") is not False)
             if route == "/api/check":
                 return ok(result)

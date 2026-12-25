@@ -32,7 +32,7 @@ def scan(monkeypatch):
     def go(**changes):
         raw = {**FIX, **changes}
         read = extraction.validate({"fields": {k: {"value": raw.get(k), "confidence": 0.97} for k in extraction.FIELDS}})
-        monkeypatch.setattr(extraction.TokenFactoryExtractor, "extract_pages", lambda self, pages: read)
+        monkeypatch.setattr(extraction.TokenFactoryExtractor, "extract_pages", lambda self, pages, timeout: read)
         status, j = post("/api/extract", {"pages": [PAGE]})
         assert status == 200
         return j
@@ -53,7 +53,7 @@ def test_a_bare_county_name_is_shown_in_full(scan, state, name):
 
 
 @pytest.mark.parametrize("state,name", BARE)
-@pytest.mark.parametrize("address", ["12 Main St, {n}, {s}", "12 Main St {n} {s} 07882", "{n}, {s}", "9 {n} St, {n}, {s}", "12 MAIN ST, {n}, {n} COUNTY, {s}"])
+@pytest.mark.parametrize("address", ["12 Main St, {n}, {s}", "12 Main St {n} {s} 07882", "{n}, {s}", "9 {n} St, {n}, {s}", "12 MAIN ST, {n}, {n} COUNTY, {s}", "200 Example Avenue, {n}, {s} 00000"])
 def test_a_bare_county_that_is_the_city_gets_no_verdict_until_it_is_entered_in_full(scan, state, name, address):
     address = address.format(n=name, s=state)
     j = scan(worksite_state=state, worksite_county=name, worksite_address=address, offered_wage=140000)
@@ -73,6 +73,19 @@ def test_a_printed_suffix_or_another_city_is_not_flagged(scan, state, county, ad
     assert "worksite_county" not in j["low"] and j["county_choices"] == []
 
 
+@pytest.mark.parametrize("state,name", [("CO", "Denver"), ("CA", "San Francisco"), ("CA", "Los Angeles"), ("NY", "New York"), ("TX", "Dallas")])
+def test_a_bare_name_whose_city_shares_the_county_wage_area_needs_no_confirmation(scan, state, name):
+    j = scan(worksite_state=state, worksite_county=name, worksite_address=f"200 Example Avenue, {name}, {state} 00000")
+    assert j["fields"]["worksite_county"] == f"{name} County" and "worksite_county" not in j["low"] and j["county_choices"] == []
+
+
+def test_the_reader_is_asked_for_the_whole_address_and_a_long_one_keeps_its_city():
+    for words in ("full address of the first place of employment", "street, city, state and ZIP boxes joined", "never the employer's own address"):
+        assert words in extraction.SCHEMA_PROMPT
+    long = "Building 7, " * 20 + "Decatur, GA 00000"
+    assert extraction.validate({"worksite_address": long})[0]["worksite_address"] == long
+
+
 @pytest.mark.parametrize("state,name,address", [("CT", "Warren", "12 Main St, Warren CT 06754"), ("IL", "De Kalb", "12 Main St, DeKalb, IL"), ("MO", "Saint Francois", "St. Francois, MO")])
 def test_city_words_are_matched_like_county_words(state, name, address):
     assert wages._names_city(address, wages._place_words(name).replace(" ", ""))
@@ -88,7 +101,7 @@ def test_typed_pay_far_from_usual_gets_a_review_note_and_keeps_its_verdict(wage,
     body = {"fields": {**FIX, **TX, "offered_wage": wage, "wage_unit": unit}}
     j = post("/api/check", body)[1]
     flag = next(f for f in j["flags"] if f["code"] == "PAY_UNUSUAL")
-    assert flag["severity"] == "warning" and flag["message"] == f"This pay is far {far} the usual range for this job and place."
+    assert flag["severity"] == "warning" and flag["message"].startswith(f"This pay is far {far} the usual range for this job and place.")
     assert flag["fix"].startswith("Check the amount and the pay period.") and j["wage"] and j["verdict"]["ok"] == (far == "above")
     assert b"Pay is far outside the usual range" in post("/api/packet", body)[1]
 
@@ -111,7 +124,7 @@ def test_scanned_pay_is_looked_at_again_when_the_place_is_settled_later(scan):
     assert post("/api/check", {**body, "pay_confirmed": True})[1]["verdict"]["ok"]
 
 
-@pytest.mark.parametrize("wage,unit,ok", [(300000, "year", True), (31000, "year", False), (150, "hour", True), (15, "hour", False)])
+@pytest.mark.parametrize("wage,unit,ok", [(212000, "year", True), (31000, "year", False), (100, "hour", True), (15, "hour", False)])
 def test_high_and_low_pay_inside_the_range_is_left_alone(scan, wage, unit, ok):
     j = scan(**TX, offered_wage=wage, wage_unit=unit)
     assert j["fields"]["wage_unit"] == unit and j["low"] == []
@@ -121,9 +134,25 @@ def test_high_and_low_pay_inside_the_range_is_left_alone(scan, wage, unit, ok):
 
 def test_usual_range_edges():
     where = rules.pay_where(TX)
-    assert wages.far_from_usual("318427.20", "year", **where) is None and wages.far_from_usual("318427.21", "year", **where) == "above"
+    assert wages.far_from_usual("212284.80", "year", **where) is None and wages.far_from_usual("212284.81", "year", **where) == "above"
     assert wages.far_from_usual("30596.80", "year", **where) is None and wages.far_from_usual("30596.79", "year", **where) == "below"
     assert "PAY_UNUSUAL" in advice.ORDER
+
+
+MD = {"soc_code": "15-1252", "worksite_state": "MD", "worksite_county": "Montgomery County", "wage_level": "II"}  # Level I $102,086.40, Level IV $178,214.40
+
+
+@pytest.mark.parametrize("wage,unit,hint", [(9000, "week", "two-week or monthly"), (30000, "month", None), (5000, "biweekly", False), (260000, "year", False),
+                                            (5600, "week", False), (10000, "week", "two-week or monthly"), (15000, "biweekly", "monthly"), (110000, "month", "yearly"), (400000, "year", None)])
+def test_unit_mix_ups_in_a_high_wage_area(scan, wage, unit, hint):
+    flags = [f["message"] for f in web.run_check({**FIX, **MD, "offered_wage": wage, "wage_unit": unit})["flags"] if f["code"] == "PAY_UNUSUAL"]
+    base = "This pay is far above the usual range for this job and place."
+    assert flags == ([] if hint is False else [base + (f" This amount would be typical as {hint} pay. Check the pay period." if hint else "")])
+    assert scan(**MD, offered_wage=wage, wage_unit=unit)["fields"]["wage_unit"] == (unit if hint is False else None)
+
+
+def test_hour_has_no_neighbour_and_neighbours_go_both_ways():
+    assert "hour" not in wages.NEIGHBOURS and all(u in wages.NEIGHBOURS[v] for u, vs in wages.NEIGHBOURS.items() for v in vs)
 
 
 # --- 3. stray answers
@@ -218,10 +247,23 @@ def test_normal_and_oversize_bodies_still_work(talk):
     assert talk(web.MAX_BODY + 1, b" " * (web.MAX_BODY + 1))[0] == 413
 
 
-def test_the_body_limit_leaves_time_for_a_read():
+def test_a_slow_upload_leaves_a_shorter_read_inside_the_host_limit(monkeypatch):
     host = json.loads((ROOT / "vercel.json").read_text())["functions"]["api/*.py"]["maxDuration"]
-    src = (ROOT / "src/lcacheck/entry.py").read_text()
-    assert int(re.search(r"^BODY_SECONDS = (\d+)", src, re.M)[1]) + extraction.TOTAL_SECONDS <= host
+    assert extraction.HOST_SECONDS == host and entry.BODY_SECONDS == 30
+    seen = []
+    monkeypatch.setenv("NEBIUS_API_KEY", "test-key")
+    monkeypatch.setattr(extraction.TokenFactoryExtractor, "extract_pages", lambda self, pages, timeout: seen.append(timeout) or extraction.validate({}))
+    for spent in (0, 5, 30):
+        web.reset_limits()
+        assert web.handle("POST", "/api/extract", {}, json.dumps({"pages": [PAGE]}).encode(), "198.51.100.9", spent)[0] == 200
+    assert seen == [50, 50, 25] and seen[-1] >= extraction.MIN_TRY_SECONDS and seen[-1] + 30 < host
+
+
+def test_the_time_the_upload_took_is_passed_on(talk, monkeypatch):
+    seen, real = [], web.handle
+    monkeypatch.setattr(web, "handle", lambda *a: seen.append(a[5]) or real(*a))
+    talk(4, b"{", drip=3)
+    assert 0.1 < seen[0] < 0.6
 
 
 # --- 6. privacy wording
@@ -233,3 +275,28 @@ def test_privacy_page_says_exactly_what_was_verified():
                      "It can be outside your country, including in the United States or Europe."):
         assert sentence in p
     assert "Netherlands" not in p and "retention terms apply" not in p and "Last updated December 25, 2026" in p
+
+
+# --- 7. the QA file does not drift from the accuracy report
+def accuracy_figures() -> set[str]:
+    report = (ROOT / "docs/ACCURACY.md").read_text()
+    rows = [[c.strip() for c in line.split("|")] for line in report.splitlines() if line.startswith("| scan-")]
+    seconds, cost = [float(r[-3]) for r in rows], [float(r[-2]) for r in rows]
+    return {*re.findall(r"[0-9.]+%", report.split("\n| ")[0]), f"{len(rows)} synthetic", f"{sum(seconds) / len(rows):.1f} s", f"{max(seconds):.1f} s",
+            f"${sum(cost) / len(rows):.4f}"}
+
+
+def drifted(text: str) -> set[str]:
+    """Accuracy, time and cost figures in the text that are not in the report."""
+    text = text.replace(".0%", "%")
+    known = {f.replace(".0%", "%") for f in accuracy_figures()}
+    return set(re.findall(r"[0-9.]+%|\b[0-9]+ synthetic|\b[0-9.]+ s\b|\$0\.[0-9]+", text)) - known
+
+
+def test_the_qa_file_quotes_only_figures_from_the_accuracy_report():
+    qa, report = (ROOT / "docs/QA_GO_NO_GO.md").read_text(), (ROOT / "docs/ACCURACY.md").read_text()
+    live = qa[qa.index("Live reading:"):]
+    assert "docs/ACCURACY.md" in live and "synthetic" in live and "No real certified filing has been tested" in live
+    assert drifted(live) == set()
+    assert "Live reading: GO" in live and "**PASS**" in report and "MOCK RUN" not in report
+    assert drifted("12.3% of 99 synthetic scans, 77.7 s, $0.9999") == {"12.3%", "99 synthetic", "77.7 s", "$0.9999"}

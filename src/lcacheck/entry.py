@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import web
 
-BODY_SECONDS = 10  # for the whole body, however slowly it drips in
+BODY_SECONDS = 30  # for the whole body, however slowly it drips in: 4.2 MB at about 1.2 Mbps
 
 
 def _body(handler: BaseHTTPRequestHandler, length: int, seconds: float, keep: bool = True) -> bytes:
@@ -34,6 +34,7 @@ def _body(handler: BaseHTTPRequestHandler, length: int, seconds: float, keep: bo
 
 def _answer(handler: BaseHTTPRequestHandler, method: str, route: str | None) -> tuple[int, dict, bytes]:
     parts = urlsplit(handler.path)
+    start = time.monotonic()
     declared = (handler.headers.get("Content-Length") or "0").strip()
     try:
         if not re.fullmatch(r"[0-9]{1,18}", declared):
@@ -50,7 +51,7 @@ def _answer(handler: BaseHTTPRequestHandler, method: str, route: str | None) -> 
     except TimeoutError:
         return web.error(408, "timeout", "Your request took too long to arrive. Check your connection and try again.")
     ip = (handler.headers.get("x-forwarded-for") or handler.client_address[0] or "-").split(",")[0].strip()
-    return web.handle(method, route or parts.path, parse_qs(parts.query), raw, ip)
+    return web.handle(method, route or parts.path, parse_qs(parts.query), raw, ip, time.monotonic() - start)
 
 
 def make_handler(route: str | None = None):

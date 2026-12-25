@@ -59,10 +59,28 @@ def test_generator_is_deterministic(name):
     assert make_scans.render(changed)[1] != first[1]
 
 
+def test_the_address_answer_is_what_the_scan_prints():
+    seen = 0
+    for name, a in ANSWERS.items():
+        x, r = a["expected"], a["render"]
+        assert x["worksite_address"] == make_scans.full_address(r.get("street"), r.get("city"), x["worksite_state"]), name
+        seen += bool(x["worksite_address"])
+    assert seen >= 9 and ANSWERS["scan-09"]["expected"]["worksite_address"] == "200 Example Avenue, Chicago, IL 00000"
+    drift = json.loads(json.dumps(ANSWERS["scan-09"]))
+    drift["render"]["city"] = "Peoria 00000"
+    with pytest.raises(ValueError):
+        make_scans.render(drift)
+
+
+def test_a_street_without_its_city_is_a_miss():
+    want = ANSWERS["scan-09"]["expected"]
+    assert not eval_live.score(want, {**want, "worksite_address": "200 Example Avenue"})["fields"]["worksite_address"]
+
+
 # --- scorer
 def test_score_perfect_and_normalized():
     want = ANSWERS["scan-09"]["expected"]
-    got = {**want, "employer": "  EXAMPLE  lakefront consulting llc. ", "worksite_address": "200 Example Avenue.",
+    got = {**want, "employer": "  EXAMPLE  lakefront consulting llc. ", "worksite_address": "200 EXAMPLE AVENUE  Chicago IL, 00000.",
            "offered_wage": 1800.0}
     res = eval_live.score(want, got)
     assert all(res["fields"].values()) and res["verdict_agrees"] and res["critical_wrong"] == []

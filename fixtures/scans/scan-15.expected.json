@@ -10,6 +10,7 @@
     "noise": 14,
     "jpeg": 70,
     "shade": 25,
+    "street": "800 Example Road",
     "city": "Durham 00000",
     "multipage": true,
     "extra_worksites": [
@@ -36,7 +37,7 @@
     "employer_type": "company",
     "job_title": "Statistician",
     "soc_code": "15-2041",
-    "worksite_address": "800 Example Road",
+    "worksite_address": "800 Example Road, Durham, NC 00000",
     "worksite_state": "NC",
     "worksite_county": "Durham County",
     "wage_level": "II",

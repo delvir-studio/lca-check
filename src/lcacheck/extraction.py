@@ -38,7 +38,8 @@ UNIT_WORDS = {"hour": "hour", "hourly": "hour", "hr": "hour", "hrs": "hour", "we
               "biweekly": "biweekly", "biweek": "biweekly", "month": "month", "monthly": "month",
               "mo": "month", "year": "year", "yearly": "year", "yr": "year", "annual": "year", "annually": "year",
               "annum": "year"}
-TOTAL_SECONDS = 50  # one read with its retries; the host stops the function at maxDuration (60) in vercel.json
+HOST_SECONDS = 60  # maxDuration in vercel.json
+TOTAL_SECONDS = 50  # one read with its retries; the host stops the function at HOST_SECONDS
 MAX_RETRIES = 2  # extra tries when the service is busy or failing
 BACKOFF = (1, 2)  # seconds before each of those tries
 MIN_TRY_SECONDS = 15  # a read takes 11 to 15 seconds; do not start another try with less time than this
@@ -61,7 +62,9 @@ SCHEMA_PROMPT = (
     "with exactly these keys: " + ", ".join(FIELDS) + ". Rules: copy dates exactly as printed (mm/dd/yyyy); offered_wage is the lowest "
     "number in the offered wage range, as a number with no symbols; wage_unit one of hour|week|biweekly|month|year; "
     "wage_level one of I|II|III|IV; soc_code like 15-1252; worksite_state a 2-letter code; worksite_county the county "
-    "name as printed (for example Montgomery County); employer_type is higher_ed only if the employer is a college, "
+    "name as printed (for example Montgomery County); worksite_address the full address of the first place of employment as printed, "
+    "with its street, city, state and ZIP boxes joined in that order (for example 200 Example Avenue, Springfield, IL 00000), "
+    "null if its street and city boxes are blank, and never the employer's own address; employer_type is higher_ed only if the employer is a college, "
     "university or nonprofit research body, else company. notice_start and notice_end are the dates the notice was posted. "
     "confidence is how sure you are that the value is printed on the page exactly so. Use null with confidence 1 when a "
     "field is truly blank, and never guess a value that is not on the page.")
@@ -139,7 +142,7 @@ def _clean(key: str, value):
         return None, True
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
         return None, False
-    text = " ".join(str(value).split())[:MAX_TEXT]
+    text = " ".join(str(value).split())[:2 * MAX_TEXT if key == "worksite_address" else MAX_TEXT]  # the city comes late in an address
     if key == "offered_wage":
         v = _money(text)[0] if isinstance(value, str) else value
         if v is None or not 0 < v < 10_000_000:

@@ -176,7 +176,8 @@ def resolve_place(state: str | None, place: str | None, address: str | None = No
     """(area_code, area_name, the name in the tables that this place text means). A WageError if that is not certain.
 
     address: the worksite address from the filing. A county printed without "County" that is also the city there
-    may be the city by mistake (Decatur, GA is not in Decatur County), so it has to be entered in full.
+    may be the city by mistake (Decatur, GA is not in Decatur County), so it has to be entered in full, unless an area
+    title shows that the city and the county share one wage area (Denver).
     """
     if not state or not place:
         raise WageError("Need a state and county (or an OFLC area code).", "worksite")
@@ -191,10 +192,10 @@ def resolve_place(state: str | None, place: str | None, address: str | None = No
         found, certain = _match(state, place)
     if len(found) == 1 and certain:
         _, full, base, kind = next(p for p in _place_index(state) if p[0] == found[0])
-        if kind == "county" and want == base != full and _names_city(address, base):
+        code = dict(geo["places"])[found[0]]
+        if kind == "county" and want == base != full and _title_cities(state).get(base) != (code,) and _names_city(address, base):
             raise WageError(f'"{place}" is also in the worksite address, so it may be the city. If the county is {found[0]}, enter that name.',
                             "worksite", tuple(found))
-        code = dict(geo["places"])[found[0]]
         return code, geo["areas"].get(code, _load(f"wages/{code}.json")["areaName"]), found[0]
     if len(found) == 1:
         raise WageError(f'"{place}" may be a city. If you mean {found[0]}, enter that name.', "worksite", tuple(found))
@@ -281,7 +282,9 @@ def check_offered(offered, unit: str, pw: Prevailing) -> dict:
             "prevailing_hourly": pw.hourly, "prevailing_yearly": pw.yearly, "short": short}
 
 
-FAR_ABOVE, FAR_BELOW = 3, Decimal("0.5")  # times the Level IV wage, times the Level I wage
+FAR_ABOVE, FAR_BELOW = 2, Decimal("0.5")  # times the Level IV wage, times the Level I wage
+TYPICAL_TOP = Decimal("1.5")  # times the Level IV wage
+NEIGHBOURS = {"week": ("biweekly", "month"), "biweekly": ("week", "month"), "month": ("week", "biweekly", "year"), "year": ("month",)}
 
 
 def far_from_usual(offered, unit: str, **where) -> str | None:
@@ -290,6 +293,12 @@ def far_from_usual(offered, unit: str, **where) -> str | None:
     if yearly > FAR_ABOVE * prevailing_wage(level="IV", **where).yearly:
         return "above"
     return "below" if yearly < FAR_BELOW * prevailing_wage(level="I", **where).yearly else None
+
+
+def typical_as(offered, unit: str, **where) -> list[str]:
+    """The neighbouring pay periods under which this amount would be ordinary pay for this job and area."""
+    low, high = prevailing_wage(level="I", **where).yearly, TYPICAL_TOP * prevailing_wage(level="IV", **where).yearly
+    return [u for u in NEIGHBOURS.get(unit, ()) if low <= annualize(offered, u)[1] <= high]
 
 
 def level_reached(offered, unit: str, **where) -> str | None:
