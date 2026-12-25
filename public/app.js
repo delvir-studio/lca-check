@@ -14,7 +14,7 @@ const UNIT_WORD = { hour: "hour", week: "week", biweekly: "two weeks", month: "m
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
-const state = { fields: null, result: null, countyState: "" };
+const state = { fields: null, result: null, pages: null, countyState: "" };
 
 const usd = (v) => {
   const n = Number(v);
@@ -98,14 +98,15 @@ async function b64(blob) {
 }
 
 async function pagesFrom(file, kind, progress) {
-  const canvases = [];
+  const canvases = []; let count = 1;
   if (kind === "pdf") {
     const pdfjs = await import("/vendor/pdfjs/pdf.min.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
     const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false,
       enableXfa: false, wasmUrl: "/vendor/pdfjs/wasm/", stopAtErrors: false });
     const doc = await task.promise;
-    const n = Math.min(doc.numPages, MAX_PAGES);
+    count = doc.numPages;
+    const n = Math.min(count, MAX_PAGES);
     for (let i = 1; i <= n; i++) {
       progress(`Getting page ${i} of ${n} ready.`);
       const page = await doc.getPage(i);
@@ -134,7 +135,7 @@ async function pagesFrom(file, kind, progress) {
     if (total > BODY_BUDGET) break;
     pages.push({ mime: "image/jpeg", data });
   }
-  return pages;
+  return { pages, count };
 }
 
 // ---------- reading
@@ -155,15 +156,15 @@ async function onFile(file) {
   if (problem) { fail("file-error", problem); return; }
   const kind = TYPES[await sniff(file)];
   show("loading"); $("loading-msg").textContent = "Getting the pages ready.";
-  let pages;
+  let pages, count;
   try {
-    pages = await pagesFrom(file, kind, (m) => { $("loading-msg").textContent = m; });
+    ({ pages, count } = await pagesFrom(file, kind, (m) => { $("loading-msg").textContent = m; }));
   } catch (e) {
     console.warn("open failed", e?.name);
     show("file"); fail("file-error", "We could not open that file. If it has a password, remove it and try again."); return;
   }
   if (!pages.length) { show("file"); fail("file-error", "That file is too large to send. Try a smaller scan."); return; }
-  await read({ pages }, pages.length > 1 ? `Reading ${pages.length} pages.` : "Reading the page.");
+  await read({ pages, pages_total: count }, pages.length < count ? `Reading the first ${pages.length} of ${count} pages.` : pages.length > 1 ? `Reading ${pages.length} pages.` : "Reading the page.");
 }
 
 // ---------- form
@@ -182,7 +183,7 @@ async function loadCounties(st) {
 }
 
 function openWork(data) {
-  state.fields = data.fields; state.result = null;
+  state.fields = data.fields; state.result = null; state.pages = data.pages || null;
   for (const k of FIELDS) setField(k, data.fields[k]);
   if (data.fields.employer_type !== "higher_ed") setField("employer_type", "company");
   loadCounties(data.fields.worksite_state);
@@ -191,11 +192,13 @@ function openWork(data) {
   for (const k of low) document.querySelector(`.field[data-k="${k}"]`)?.classList.add("unsure");
   const notice = $("notice");
   const notes = { sample: "This is a sample filing. The employer is made up. The wage tables are real.",
-    fallback: data.notice, live: "" };
+    fallback: data.notice,
+    live: data.pages_note && `${data.pages_note} Please compare the details below with the rest of your file.` };
   notice.textContent = notes[data.mode] || ""; notice.hidden = !notice.textContent;
   const unsure = $("unsure-text");
   if (low.length) {
     unsure.textContent = `Please check ${low.length === 1 ? "this field" : `these ${low.length} fields`}: ${low.map((k) => LABELS[k]).join(", ")}. They are marked "Please check".`;
+    if (data.county_choices?.length) unsure.textContent += ` For County, pick one: ${data.county_choices.join(" or ")}.`;
     unsure.hidden = false;
   } else unsure.hidden = true;
   $("confirm-intro").hidden = false; $("results").hidden = true; $("fields").classList.remove("folded");
@@ -228,7 +231,7 @@ async function runCheck(ev) {
   }
   const btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
   try {
-    const result = await (await api("/api/check", { fields })).json();
+    const result = await (await api("/api/check", { fields, pages: state.pages })).json();
     state.fields = fields; state.result = result;
     renderResult(result);
   } catch (e) {
@@ -291,6 +294,12 @@ function renderResult(r) {
     body.append(el("p", "paf-rule", item.rule));
     li.append(body); paf.append(li);
   }
+  const recheck = { AMBIGUOUS_AREA: ["worksite_county"], PAY_UNLIKELY: ["offered_wage", "wage_unit"] };
+  for (const k of r.flags.flatMap((f) => recheck[f.code] || [])) { // leave the form open on the fields that need a pick
+    $("fields").classList.remove("folded");
+    const field = document.querySelector(`.field[data-k="${k}"]`);
+    field.classList.remove("confirmed"); field.classList.add("unsure");
+  }
   clear("download-error");
   setStep("results");
   v.focus({ preventScroll: true });
@@ -301,7 +310,7 @@ async function download() {
   clear("download-error");
   const btn = $("download"); btn.disabled = true; const label = btn.textContent; btn.textContent = "Building the packet…";
   try {
-    const blob = await (await api("/api/packet", { fields: state.fields })).blob();
+    const blob = await (await api("/api/packet", { fields: state.fields, pages: state.pages })).blob();
     const url = URL.createObjectURL(blob);
     const a = el("a"); a.href = url; a.download = "public-access-file-packet.pdf"; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);

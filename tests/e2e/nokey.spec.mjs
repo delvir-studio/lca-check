@@ -63,6 +63,33 @@ test("missing county sample: field flagged and county list loads", async ({ page
   await expect(page.locator("#flags")).toContainText("Worksite is missing");
 });
 
+test("a county name with two matches asks for a pick, then checks", async ({ page }) => {
+  await ready(page);
+  await page.locator('[data-sample="lca-01"]').click();
+  await page.fill("#f-worksite_county", "Baltimore");
+  await page.getByRole("button", { name: "Run the check" }).click();
+  const first = page.locator("#flags li").first();
+  await expect(first).toContainText("Pick one place");
+  await expect(first).toContainText("Baltimore County or Baltimore city");
+  await expect(page.locator('.field[data-k="worksite_county"]')).toHaveClass(/unsure/);
+  await page.fill("#f-worksite_county", "Baltimore city");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/ok/);
+});
+
+test("a yearly wage marked as hourly gets no verdict until it is fixed", async ({ page }) => {
+  await ready(page);
+  await page.locator('[data-sample="lca-01"]').click();
+  await page.selectOption("#f-wage_unit", "hour");
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/bad/);
+  await expect(page.locator("#flags li").first()).toContainText("Check the wage and its unit");
+  await expect(page.locator('.field[data-k="wage_unit"]')).toHaveClass(/unsure/);
+  await page.selectOption("#f-wage_unit", "year");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/ok/);
+});
+
 test("packet downloads as a PDF", async ({ page }) => {
   await ready(page);
   await page.locator('[data-sample="lca-06"]').click();

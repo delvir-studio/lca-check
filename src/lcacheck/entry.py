@@ -13,6 +13,9 @@ def make_handler(route: str | None = None):
             parts = urlsplit(self.path)
             length = int(self.headers.get("Content-Length") or 0)
             if length > web.MAX_BODY:
+                left = min(length, 4 * web.MAX_BODY)  # read and drop it, or the sender may see a reset instead of the 413
+                while left > 0 and (chunk := self.rfile.read(min(left, 65536))):
+                    left -= len(chunk)
                 status, headers, body = web.handle("POST", "/api/extract", {}, b" " * (web.MAX_BODY + 1))
             else:
                 raw = self.rfile.read(length) if length else b""

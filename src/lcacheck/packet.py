@@ -91,7 +91,11 @@ def build(fields: dict, result: dict, today: date | None = None) -> bytes:
     today = today or date.today()
     pw, wage, src, flags = result.get("prevailing"), result.get("wage"), result["source"], result["flags"]
     p1 = Page(); _frame(p1, "Wage check memo", 1, 2)
-    y = p1.para(M, H - M - 58, f"Prepared {today.isoformat()} for the public access file of this Labor Condition Application.", 10, rgb=MUTED) - 12
+    y = p1.para(M, H - M - 58, f"Prepared {today.isoformat()} for the public access file of this Labor Condition Application.", 10, rgb=MUTED)
+    if result.get("pages_note"):  # said once, up here, so a long list of items below cannot push it off the page
+        y = p1.para(M, y, f"{result['pages_note']} Compare the details with the pages we did not read.", 10, bold=True)
+        flags = [f for f in flags if f["code"] != "PAGES_LEFT_OUT"]
+    y -= 12
     y = _row(p1, y, "Employer", fields.get("employer"))
     y = _row(p1, y, "Job title", fields.get("job_title"))
     y = _row(p1, y, "Job code (SOC)", " ".join(x for x in (fields.get("soc_code"), result.get("soc_title")) if x))
