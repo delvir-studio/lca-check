@@ -102,10 +102,30 @@ def _low(fields: dict, conf: dict) -> list[str]:
 def _county(fields: dict) -> tuple[bool, list[str]]:
     """(the county is in the tables, the places it could be if the name fits more than one)."""
     try:
-        wages.resolve_area(fields.get("worksite_state"), fields.get("worksite_county"))
+        wages.resolve_place(fields.get("worksite_state"), fields.get("worksite_county"), fields.get("worksite_address"))
         return True, []
     except wages.WageError as e:
         return False, list(e.candidates)
+
+
+def _full_county(fields: dict) -> None:
+    """Swap the county for its full name in the tables ("Warren" -> "Warren County"), so the user sees what the check uses."""
+    try:
+        fields["worksite_county"] = wages.resolve_place(fields.get("worksite_state"), fields.get("worksite_county"), fields.get("worksite_address"))[2]
+    except wages.WageError:
+        pass
+
+
+def _doubt_pay(fields: dict, conf: dict) -> None:
+    """Pay read from a scan that is far from usual for the job and place comes back without a unit: the user picks it."""
+    if fields.get("offered_wage") is None or not fields.get("wage_unit"):
+        return
+    try:
+        far = wages.far_from_usual(fields["offered_wage"], fields["wage_unit"], **rules.pay_where(fields))
+    except wages.WageError:  # job or place not settled yet; run_check looks again
+        return
+    if far:
+        fields["wage_unit"], conf["wage_unit"], conf["offered_wage"] = None, 0.0, 0.0
 
 
 def _page_count(raw, read: int | None = None) -> dict | None:
@@ -165,6 +185,8 @@ def extract(payload: dict, ip: str = "-") -> dict:
         raise HttpError(status, message, "read_failed") from None
     except Exception:  # never echo the upstream error; it can carry request details
         raise HttpError(502, "We could not read that file. Please try a clearer scan.", "read_failed") from None
+    _full_county(fields)
+    _doubt_pay(fields, conf)
     count = _page_count(payload.get("pages_total"), len(pages)) or {"read": len(pages), "total": len(pages)}
     return {"mode": "live", "fields": fields, "confidence": conf, "low": _low(fields, conf), "pages": count,
             "pages_note": pages_text(count) if count["read"] < count["total"] else None,
@@ -178,9 +200,16 @@ def _clean_fields(raw) -> dict:
     return fields
 
 
-def run_check(raw: dict, pages=None) -> dict:
+def run_check(raw: dict, pages=None, pay_confirmed: bool = True) -> dict:
+    """pay_confirmed False: the pay came from a scan and the user has not touched it, so unusual pay gets no verdict."""
     fields = _clean_fields(raw)
+    _full_county(fields)
     res = rules.check(fields).to_dict()
+    unusual = next((f for f in res["flags"] if f["code"] == "PAY_UNUSUAL"), None)
+    if unusual and not pay_confirmed:
+        fields["wage_unit"] = res["wage"] = res["prevailing"] = None
+        res["flags"] = [f for f in res["flags"] if f["code"] not in ("PAY_UNUSUAL", "BELOW_FLOOR")]
+        res["flags"].append({**unusual, "code": "PAY_UNLIKELY", "severity": "error"})
     pages = _page_count(pages)
     note = pages_text(pages) if pages and pages["read"] < pages["total"] else None
     if note:
@@ -237,6 +266,10 @@ def meta() -> dict:
 JSON_HEADERS = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"}
 
 
+def error(status: int, code: str, message: str) -> tuple[int, dict, bytes]:
+    return status, JSON_HEADERS, json.dumps({"error": code, "message": message}).encode()
+
+
 def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-") -> tuple[int, dict, bytes]:
     """One entry point: returns (status, headers, body)."""
     def ok(data, status=200):
@@ -260,7 +293,7 @@ def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-") -> t
                 raise HttpError(400, "The request could not be read.")
             if route == "/api/extract":
                 return ok(extract(payload, ip))
-            result = run_check(payload.get("fields"), payload.get("pages"))
+            result = run_check(payload.get("fields"), payload.get("pages"), payload.get("pay_confirmed") is not False)
             if route == "/api/check":
                 return ok(result)
             pdf = packet.build(result["fields"], result)
@@ -268,6 +301,6 @@ def handle(method: str, path: str, query: dict, body: bytes, ip: str = "-") -> t
                          "Content-Disposition": 'attachment; filename="public-access-file-packet.pdf"'}, pdf
         raise HttpError(404, "Not found.", "not_found")
     except HttpError as e:
-        return ok({"error": e.code, "message": e.message}, e.status)
+        return error(e.status, e.code, e.message)
     except Exception:
-        return ok({"error": "server", "message": "Something went wrong on our side. Please try again."}, 500)
+        return error(500, "server", "Something went wrong on our side. Please try again.")

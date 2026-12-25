@@ -401,7 +401,8 @@ def test_request_settings(mock):
     assert "exactly as printed (mm/dd/yyyy)" in extraction.SCHEMA_PROMPT and "YYYY-MM-DD" not in extraction.SCHEMA_PROMPT
 
 
-@pytest.mark.parametrize("value,want", [("12000", 12000), ("", 8000), ("lots", 8000), ("0", 8000), ("-5", 8000)])
+@pytest.mark.parametrize("value,want", [("12000", 12000), ("1000", 1000), ("16000", 16000), ("999", 8000), ("16001", 8000), ("99999", 8000), ("999999", 8000),
+                                        ("8000.5", 8000), ("", 8000), ("lots", 8000), ("0", 8000), ("-5", 8000)])
 def test_token_limit_from_the_environment(value, want):
     code = "import sys; sys.path.insert(0, 'src'); from lcacheck import extraction; print(extraction.MAX_TOKENS)"
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ, "NEBIUS_MAX_TOKENS": value}, capture_output=True, text=True)

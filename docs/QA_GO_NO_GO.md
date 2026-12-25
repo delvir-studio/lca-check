@@ -20,4 +20,9 @@ Walked top to bottom on production with `E2E_BASE_URL=https://lcacheck.delvir.co
 | Mobile 375 px, no sideways scroll | e2e | PASS |
 | Analytics script | /_vercel/insights/script.js 200 | PASS |
 
-GO for judges in sample mode. Live reading: NO-GO until NEBIUS_API_KEY is set and one real scanned LCA is checked (see PROBE.md "Still to answer").
+GO for judges in sample mode.
+
+Live reading: GO as of 2026-12-25.
+- Accuracy run (`docs/ACCURACY.md`): 17 synthetic scans, 99.6% of fields right, 100% wage-verdict agreement, about $0.0034 and 9.6 s per document on average, slowest 15.8 s.
+- Live check on the production site the same day, done by the orchestrator: scan-12 uploaded through the page. All fields were read correctly, including a job code under a stamp. The verdict was "meets the floor" at exactly the floor, $116,646.40. The console was clean.
+- Limit: the test set is synthetic. No real certified filing has been tested.

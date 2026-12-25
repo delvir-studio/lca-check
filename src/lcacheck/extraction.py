@@ -46,7 +46,7 @@ MAX_REPLY = 2_000_000
 MAX_REPLY_TEXT = 200_000  # a full answer is about 2,000 characters
 MODEL = os.environ.get("NEBIUS_VL_MODEL", "nvidia/Nemotron-3.5-Super-VL")  # id per Nebius deprecation notice; confirm with /models
 _tokens = os.environ.get("NEBIUS_MAX_TOKENS", "")
-MAX_TOKENS = int(_tokens) if re.fullmatch(r"[1-9][0-9]{0,5}", _tokens) else 8000  # about 3,000 are used, most before the answer
+MAX_TOKENS = int(_tokens) if re.fullmatch(r"[1-9][0-9]{3,4}", _tokens) and int(_tokens) <= 16_000 else 8000  # about 3,000 are used, most before the answer
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 PROMPT = ("Read this H-1B Labor Condition Application. Return only JSON with these keys (null if absent): "
@@ -259,15 +259,32 @@ def _no_repeats(pairs: list) -> dict:
     return out
 
 
+_KEYS = {k.replace("_", "") for k in FIELDS}
+
+
+def _has_field_keys(obj) -> bool:
+    """True if any key at any depth is one of FIELDS, however it is spelled ("Offered Wage", "offeredWage")."""
+    todo = [obj]
+    while todo:
+        item = todo.pop()
+        if isinstance(item, dict):
+            if any(re.sub(r"[^a-z]", "", k.lower()) in _KEYS for k in item):
+                return True
+            todo.extend(item.values())
+        elif isinstance(item, list):
+            todo.extend(item)
+    return False
+
+
 def find_fields(text: str) -> dict:
     """The one answer in the text. Prose, fences and {notes} around it are skipped.
 
-    Anything that leaves doubt is a failed read, never a pick: two different answers, or a broken object or another
-    object after the answer. The scan stops at the first broken object, so it is linear in the text.
+    Anything that leaves doubt is a failed read, never a pick: two different answers in any shape, or a broken
+    object or another object after the answer. The scan stops at the first broken object, so it is linear in the text.
     """
     if len(text) > MAX_REPLY_TEXT:
         raise ReadError("unclear")
-    decoder, at, best, other = json.JSONDecoder(object_pairs_hook=_no_repeats), 0, None, False
+    decoder, at, best, other, drafts = json.JSONDecoder(object_pairs_hook=_no_repeats), 0, None, False, []
     while (at := text.find("{", at)) >= 0:
         if note := re.compile(r"\{[^{}\"':]*\}").match(text, at):  # {page 1}: prose, not an object
             at = note.end()
@@ -280,12 +297,16 @@ def find_fields(text: str) -> dict:
             if best is not None:
                 raise ReadError("unclear")
             other = True
+            if _has_field_keys(obj):
+                drafts.append(obj)
         elif best is not None and validate(obj) != validate(best):
             raise ReadError("unclear")
         else:
             best = obj
     if best is None:
         raise ReadError("wrong_shape" if other else "no_json")
+    if _has_field_keys({k: v for k, v in best.items() if k != "fields"}) or any(validate(d)[0] != validate(best)[0] for d in drafts):
+        raise ReadError("unclear")
     return best
 
 

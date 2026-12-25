@@ -85,6 +85,12 @@ def level_fit(title: str, level: str) -> str | None:
     return None
 
 
+def pay_where(lca: dict) -> dict:
+    """The look-up arguments for this filing's job and place."""
+    return {"soc": lca.get("soc_code"), "state": lca.get("worksite_state"), "place": lca.get("worksite_county"), "area": lca.get("worksite_area"),
+            "address": lca.get("worksite_address"), "table": "acwia" if lca.get("employer_type") == "higher_ed" else "all_industries"}
+
+
 def check(lca: dict) -> Result:
     """Run every rule over one extracted LCA (a dict of the fields in extraction.FIELDS)."""
     r = Result()
@@ -110,12 +116,12 @@ def check(lca: dict) -> Result:
         if not wages.soc_code(lca["soc_code"]):
             add("BAD_SOC", "error", f'"{lca["soc_code"]}" is not a SOC code.')
         elif pay_ok and (area or (state and place)):
-            table = "acwia" if lca.get("employer_type") == "higher_ed" else "all_industries"
+            where = pay_where(lca)
             try:
-                pw = wages.prevailing_wage(lca["soc_code"], level, state=state, place=place, area=area, table=table)
+                pw = wages.prevailing_wage(level=level, **where)
                 res = wages.check_offered(lca["offered_wage"], lca["wage_unit"], pw)
                 r.prevailing = {"soc": pw.soc, "area": pw.area, "area_name": pw.area_name, "level": pw.level,
-                                "table": table, "hourly": str(pw.hourly), "yearly": str(pw.yearly), "wage_year": pw.wage_year}
+                                "table": where["table"], "hourly": str(pw.hourly), "yearly": str(pw.yearly), "wage_year": pw.wage_year}
                 r.wage = {k: (str(v) if not isinstance(v, bool) else v) for k, v in res.items()}
                 if not res["passes"]:
                     unit = "hour" if str(lca["wage_unit"]).lower().startswith("hour") else "year"
@@ -123,6 +129,8 @@ def check(lca: dict) -> Result:
                     add("BELOW_FLOOR", "error",
                         f"Offered {lca['offered_wage']} per {lca['wage_unit']} is below the Level {level} prevailing wage "
                         f"of {pwv} per {unit} in {pw.area_name}; short by {res['short']} per {unit}.")
+                if far := wages.far_from_usual(pay, lca["wage_unit"], **where):
+                    add("PAY_UNUSUAL", "warning", f"This pay is far {far} the usual range for this job and place.")
             except wages.WageError as e:
                 code = "AMBIGUOUS_AREA" if e.candidates else "UNKNOWN_AREA" if e.field == "worksite" else "WAGE_UNAVAILABLE"
                 add(code, "warning" if code == "WAGE_UNAVAILABLE" else "error", e.reason)

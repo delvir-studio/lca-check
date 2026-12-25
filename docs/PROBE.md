@@ -23,3 +23,17 @@ Each URL fetched once. Pages that returned 403 are listed at the bottom.
 2. Prices (prices page, signed in).
 3. One scanned-LCA page: accuracy, per-page token cost, max image size, and whether a PDF data URL is accepted.
 4. Actual default rate limits.
+
+## 2026-12-25: answers with a key
+
+The table and notes above are the public-docs reading of 2026-12-21. Where they differ, this section is newer.
+
+- **Model id:** `nvidia/Nemotron-3.5-Super-VL`, confirmed by `GET /v1/models`.
+- **Reasoning:** on by default. It comes back in a separate `reasoning_content` field, which we never use or log. `max_tokens` 2000 failed every read with `finish_reason: length`; 8000 works.
+- **Output format:** the strict `json_schema` `response_format` is honored.
+- **Input:** base64 page images, about 2,082 image tokens per page at our size. PDF input was not tried.
+- **Price (console):** $0.30 per 1M input tokens and $0.90 per 1M output tokens. The model page calls these "approximate".
+- **Rate limit (account):** 2,000,000 tokens and 1,000 requests per minute.
+- **Data retention:** zero data retention is ON at organization level.
+- **Region:** the console showed us-north1. It is a shared endpoint and its location is dynamic, so do not promise a region.
+- **Still open:** context length, maximum image size, PDF input, and any real certified filing.

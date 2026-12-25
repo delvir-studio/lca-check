@@ -5,13 +5,14 @@ from . import wages
 
 # Order inside a severity: the problems that stop a filing first.
 ORDER = ("BELOW_FLOOR", "PAY_UNLIKELY", "MISSING_WORKSITE", "AMBIGUOUS_AREA", "UNKNOWN_AREA", "BAD_SOC", "BAD_LEVEL", "MISSING_FIELD",
-         "PERIOD_INVERTED", "PERIOD_TOO_LONG", "FILED_TOO_EARLY", "POSTING_TOO_SHORT", "WAGE_UNAVAILABLE",
+         "PERIOD_INVERTED", "PERIOD_TOO_LONG", "FILED_TOO_EARLY", "POSTING_TOO_SHORT", "PAY_UNUSUAL", "WAGE_UNAVAILABLE",
          "LEVEL_MISMATCH", "POSTING_OUT_OF_WINDOW", "FILING_OUTSIDE_WAGE_YEAR", "PAGES_LEFT_OUT")
 SEVERITY_RANK = {"error": 0, "warning": 1}
 
 FIXES = {
     "BELOW_FLOOR": ("Pay is below the floor", "Raise the offered wage to at least the prevailing wage. Or check that the job code, county and level are right.", "20 CFR 655.731(a)"),
     "PAY_UNLIKELY": ("Check the wage and its unit", "Fix the offered wage, or pick the pay period that goes with it. Then check again.", "20 CFR 655.731(a)"),
+    "PAY_UNUSUAL": ("Pay is far outside the usual range", "Check the amount and the pay period. If both are right, you can leave them.", "20 CFR 655.731(a)"),
     "MISSING_WORKSITE": ("Worksite is missing", "Add the state and county where the work happens. The wage depends on the place.", "20 CFR 655.731(a)(2)"),
     "UNKNOWN_AREA": ("County not found", "Check the county name. Pick it from the list so it matches the wage tables.", "20 CFR 655.731(a)(2)"),
     "AMBIGUOUS_AREA": ("Pick one place", "That name can mean more than one place. Pick the right one in the County field, then check again.", "20 CFR 655.731(a)(2)"),

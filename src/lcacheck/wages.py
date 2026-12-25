@@ -145,13 +145,39 @@ def state_names() -> dict[str, str]:
     return dict(_load("states.json")["states"])
 
 
-def resolve_area(state: str | None, place: str | None, area: str | None = None) -> tuple[str, str]:
+# A name right before one of these is a street or a county, not the city. "ct" is left out: it is also Connecticut.
+NOT_A_CITY = {"st", "street", "ave", "avenue", "rd", "road", "blvd", "boulevard", "dr", "drive", "ln", "lane", "way", "pkwy", "parkway",
+              "hwy", "highway", "court", "pl", "place", "sq", "square", "cir", "circle", "ter", "terrace", "pike", "trail",
+              "county", "co", "parish", "borough"}
+
+
+def _names_city(address, name: str) -> bool:
+    """True if the address holds this name (lower case, no spaces) anywhere but in a street or county name. Doubt counts as true."""
+    for part in re.split(r"[,;\n]", str(address or "")):
+        words = _place_words(part).split()
+        for i in range(len(words)):
+            for j in range(i + 1, len(words) + 1):
+                if "".join(words[i:j]) == name and (j == len(words) or words[j] not in NOT_A_CITY):
+                    return True
+    return False
+
+
+def resolve_area(state: str | None, place: str | None, area: str | None = None, address: str | None = None) -> tuple[str, str]:
     """Return (area_code, area_name) from an explicit area code or a state + county/city/MSA."""
     if area:
         area = str(area).strip()
         if not (DATA / "wages" / f"{area}.json").exists():
             raise WageError(f"Unknown OFLC area code {area}.", "area")
         return area, _load(f"wages/{area}.json")["areaName"]
+    return resolve_place(state, place, address)[:2]
+
+
+def resolve_place(state: str | None, place: str | None, address: str | None = None) -> tuple[str, str, str]:
+    """(area_code, area_name, the name in the tables that this place text means). A WageError if that is not certain.
+
+    address: the worksite address from the filing. A county printed without "County" that is also the city there
+    may be the city by mistake (Decatur, GA is not in Decatur County), so it has to be entered in full.
+    """
     if not state or not place:
         raise WageError("Need a state and county (or an OFLC area code).", "worksite")
     state, place = state.strip().upper(), str(place)
@@ -161,11 +187,15 @@ def resolve_area(state: str | None, place: str | None, area: str | None = None) 
     if not re.search(r"[^\w\s.,'\u2018\u2019\u02bc`\u00b4&()/\u2010-\u2014\x81-]|_", place):  # "Kent?" is not a clean read; \x81 is in a table title
         for code, name in geo["areas"].items():  # a full area title always means that area
             if want and _place_words(name).replace(" ", "") == want:
-                return code, name
+                return code, name, name
         found, certain = _match(state, place)
     if len(found) == 1 and certain:
+        _, full, base, kind = next(p for p in _place_index(state) if p[0] == found[0])
+        if kind == "county" and want == base != full and _names_city(address, base):
+            raise WageError(f'"{place}" is also in the worksite address, so it may be the city. If the county is {found[0]}, enter that name.',
+                            "worksite", tuple(found))
         code = dict(geo["places"])[found[0]]
-        return code, geo["areas"].get(code, _load(f"wages/{code}.json")["areaName"])
+        return code, geo["areas"].get(code, _load(f"wages/{code}.json")["areaName"]), found[0]
     if len(found) == 1:
         raise WageError(f'"{place}" may be a city. If you mean {found[0]}, enter that name.', "worksite", tuple(found))
     if found:
@@ -186,7 +216,7 @@ class Prevailing:
     wage_year: str
 
 
-def prevailing_wage(soc, level, *, state=None, place=None, area=None, table="all_industries") -> Prevailing:
+def prevailing_wage(soc, level, *, state=None, place=None, area=None, address=None, table="all_industries") -> Prevailing:
     """Prevailing wage for a SOC code, area and wage level (I to IV)."""
     code = soc_code(soc)
     if not code:
@@ -196,7 +226,7 @@ def prevailing_wage(soc, level, *, state=None, place=None, area=None, table="all
         raise WageError(f'"{level}" is not a wage level. Use I, II, III or IV.', "level")
     if table not in TABLES:
         raise WageError("Table must be all_industries or acwia.", "table")
-    area_code, area_name = resolve_area(state, place, area)
+    area_code, area_name = resolve_area(state, place, area, address)
     row = _load(f"wages/{area_code}.json").get(TABLES[table], {}).get(code)
     if row is None:
         raise WageError(f"No {table} wage for {code} in {area_name}.", "soc")
@@ -249,6 +279,17 @@ def check_offered(offered, unit: str, pw: Prevailing) -> dict:
         ok, short = yearly >= pw.yearly, max(Decimal(0), pw.yearly - yearly)
     return {"passes": ok, "offered_hourly": hourly, "offered_yearly": yearly,
             "prevailing_hourly": pw.hourly, "prevailing_yearly": pw.yearly, "short": short}
+
+
+FAR_ABOVE, FAR_BELOW = 3, Decimal("0.5")  # times the Level IV wage, times the Level I wage
+
+
+def far_from_usual(offered, unit: str, **where) -> str | None:
+    """"above" or "below" if the yearly pay is far outside the wages for this job and area, else None."""
+    yearly = annualize(offered, unit)[1]
+    if yearly > FAR_ABOVE * prevailing_wage(level="IV", **where).yearly:
+        return "above"
+    return "below" if yearly < FAR_BELOW * prevailing_wage(level="I", **where).yearly else None
 
 
 def level_reached(offered, unit: str, **where) -> str | None:
