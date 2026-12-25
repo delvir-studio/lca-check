@@ -88,3 +88,46 @@ test("rate limit answers 429 after 8 reads from one address", async ({ request }
   expect(codes.slice(0, 8).every((c) => c === 200)).toBe(true);
   expect(codes.slice(8)).toEqual([429, 429]);
 });
+
+// The page shown to the user when the reader returns lca-like fields with these changes.
+async function openRead(page, changes) {
+  await ready(page);
+  await page.route("**/api/extract", (r) => r.fulfill({ json: { mode: "live", fields: { ...fields, worksite_address: null, ...changes.fields }, low: changes.low, county_choices: changes.choices || [], pages: { read: 1, total: 1 } } }));
+  await page.locator("#file").setInputFiles({ name: "scan.png", mimeType: "image/png", buffer: await pngBuffer(page) });
+  await expect(page.locator("#f-employer")).toHaveValue(fields.employer);
+}
+
+test("a bare county that is also the city needs its full name, then shows it", async ({ page }) => {
+  await openRead(page, { fields: { worksite_state: "GA", worksite_county: "Decatur", worksite_address: "12 Main St, Decatur, GA 00000", offered_wage: 50 }, low: ["worksite_county"], choices: ["Decatur County"] });
+  const county = page.locator('.field[data-k="worksite_county"]');
+  await expect(county).toHaveClass(/unsure/);
+  await expect(page.locator("#unsure-text")).toContainText("If the county is Decatur County, enter that full name.");
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/bad/);
+  await expect(page.locator("#wage-panel")).toBeHidden();
+  await expect(county).toHaveClass(/unsure/);
+  await page.fill("#f-worksite_county", "Decatur County");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/ok/);
+});
+
+test("a typed bare county is replaced by its full name after the check", async ({ page }) => {
+  await openRead(page, { fields: { worksite_state: "GA", worksite_county: "Decatur" }, low: [] });
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#verdict")).toBeVisible();
+  await expect(page.locator("#f-worksite_county")).toHaveValue("Decatur County");
+});
+
+test("untouched unusual pay from a scan gets no verdict until the unit is picked", async ({ page }) => {
+  await openRead(page, { fields: { offered_wage: 9000, wage_unit: "week" }, low: [] });
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/bad/);
+  await expect(page.locator("#flags")).toContainText("This pay is far above the usual range for this job and place. This amount would be typical as monthly pay. Check the pay period.");
+  await expect(page.locator("#f-wage_unit")).toHaveValue("");
+  await expect(page.locator('.field[data-k="wage_unit"]')).toHaveClass(/unsure/);
+  await page.selectOption("#f-wage_unit", "week");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/ok/);
+  await expect(page.locator("#flags .chip")).toHaveText("Review");
+  await expect(page.locator("#flags")).toContainText("Check the amount and the pay period.");
+});

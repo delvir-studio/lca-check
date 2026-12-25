@@ -10,6 +10,7 @@
     "noise": 14,
     "jpeg": 70,
     "shade": 25,
+    "street": "200 Example Avenue",
     "city": "Chicago 00000",
     "wage_to": 2100
   },
@@ -18,7 +19,7 @@
     "employer_type": "company",
     "job_title": "Management Analyst",
     "soc_code": "13-1111",
-    "worksite_address": "200 Example Avenue",
+    "worksite_address": "200 Example Avenue, Chicago, IL 00000",
     "worksite_state": "IL",
     "worksite_county": "Cook County",
     "wage_level": "II",

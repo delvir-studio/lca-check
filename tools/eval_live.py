@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--price-in", type=float, help="USD per 1M input tokens")
     ap.add_argument("--price-out", type=float, help="USD per 1M output tokens")
     ap.add_argument("--min-field-accuracy", type=float, default=0.97)
-    ap.add_argument("--timeout", type=int, default=55, help="seconds per document; the app uses 55")
+    ap.add_argument("--timeout", type=int, default=extraction.TOTAL_SECONDS, help="seconds per document; defaults to the app's limit")
     ap.add_argument("--report", type=Path, default=ROOT / "docs" / "ACCURACY.md")
     ap.add_argument("--json", type=Path, default=ROOT / "docs" / f"accuracy-{today}.json")
     args = ap.parse_args(argv)

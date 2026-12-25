@@ -10,6 +10,7 @@
     "noise": 14,
     "jpeg": 70,
     "shade": 25,
+    "street": "400 Example Way",
     "city": "Seattle 00000",
     "handwritten": [
       "offered_wage",
@@ -24,7 +25,7 @@
     "employer_type": "company",
     "job_title": "Computer Network Architect",
     "soc_code": "15-1243",
-    "worksite_address": "400 Example Way",
+    "worksite_address": "400 Example Way, Seattle, WA 00000",
     "worksite_state": "WA",
     "worksite_county": "King County",
     "wage_level": "II",

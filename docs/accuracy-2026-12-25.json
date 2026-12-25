@@ -53,9 +53,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 2804,
-      "seconds": 8.3,
+      "tokens_in": 2457,
+      "tokens_out": 2312,
+      "seconds": 12.4,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -94,7 +94,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0032405999999999997
+      "cost": 0.0028179
     },
     {
       "id": "scan-02",
@@ -116,12 +116,12 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 4418,
-      "seconds": 12.92,
+      "tokens_in": 2457,
+      "tokens_out": 2005,
+      "seconds": 6.23,
       "pages": 1,
       "fields": {
-        "employer": true,
+        "employer": false,
         "employer_type": true,
         "job_title": true,
         "soc_code": true,
@@ -139,9 +139,14 @@
       },
       "verdict_agrees": true,
       "critical_wrong": [],
-      "misses": {},
+      "misses": {
+        "employer": {
+          "expected": "Example Calloway Data LLC",
+          "got": "Example Callaway Data LLC"
+        }
+      },
       "read": {
-        "employer": "Example Calloway Data LLC",
+        "employer": "Example Callaway Data LLC",
         "employer_type": "company",
         "job_title": "Software Developer",
         "soc_code": "15-1252",
@@ -157,7 +162,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.004693200000000001
+      "cost": 0.0025415999999999998
     },
     {
       "id": "scan-03",
@@ -179,9 +184,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 4040,
-      "seconds": 10.27,
+      "tokens_in": 2457,
+      "tokens_out": 3226,
+      "seconds": 8.73,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -220,13 +225,13 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.004353
+      "cost": 0.0036405
     },
     {
       "id": "scan-04",
       "confidence": {
         "employer": 1.0,
-        "employer_type": 0.95,
+        "employer_type": 1.0,
         "job_title": 1.0,
         "soc_code": 1.0,
         "worksite_address": 1.0,
@@ -242,9 +247,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 2927,
-      "seconds": 8.22,
+      "tokens_in": 2457,
+      "tokens_out": 2113,
+      "seconds": 6.56,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -283,7 +288,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0033513
+      "cost": 0.0026388
     },
     {
       "id": "scan-05",
@@ -305,12 +310,12 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 3529,
-      "seconds": 9.14,
+      "tokens_in": 2457,
+      "tokens_out": 3315,
+      "seconds": 8.62,
       "pages": 1,
       "fields": {
-        "employer": false,
+        "employer": true,
         "employer_type": true,
         "job_title": true,
         "soc_code": true,
@@ -328,14 +333,9 @@
       },
       "verdict_agrees": true,
       "critical_wrong": [],
-      "misses": {
-        "employer": {
-          "expected": "Example Pinecrest Semiconductor Inc.",
-          "got": "Example Pincrest Semiconductor Inc."
-        }
-      },
+      "misses": {},
       "read": {
-        "employer": "Example Pincrest Semiconductor Inc.",
+        "employer": "Example Pinecrest Semiconductor Inc.",
         "employer_type": "company",
         "job_title": "Principal Electrical Engineer",
         "soc_code": "17-2071",
@@ -351,7 +351,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0038931
+      "cost": 0.0037206
     },
     {
       "id": "scan-06",
@@ -373,9 +373,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 4083,
-      "seconds": 10.38,
+      "tokens_in": 2457,
+      "tokens_out": 2427,
+      "seconds": 7.11,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -414,7 +414,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.004391700000000001
+      "cost": 0.0029214
     },
     {
       "id": "scan-07",
@@ -436,9 +436,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 4964,
-      "seconds": 15.81,
+      "tokens_in": 2457,
+      "tokens_out": 3933,
+      "seconds": 10.09,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -477,7 +477,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0051846
+      "cost": 0.0042768
     },
     {
       "id": "scan-08",
@@ -499,9 +499,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 3906,
-      "seconds": 13.07,
+      "tokens_in": 2457,
+      "tokens_out": 2652,
+      "seconds": 7.46,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -540,7 +540,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0042324
+      "cost": 0.0031239
     },
     {
       "id": "scan-09",
@@ -562,9 +562,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 2159,
-      "seconds": 9.65,
+      "tokens_in": 2457,
+      "tokens_out": 2372,
+      "seconds": 7.69,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -591,7 +591,7 @@
         "employer_type": "company",
         "job_title": "Management Analyst",
         "soc_code": "13-1111",
-        "worksite_address": "200 Example Avenue",
+        "worksite_address": "200 Example Avenue, Chicago, IL 00000",
         "worksite_state": "IL",
         "worksite_county": "Cook County",
         "wage_level": "II",
@@ -603,31 +603,31 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0026601000000000003
+      "cost": 0.0028719
     },
     {
       "id": "scan-10",
       "confidence": {
-        "employer": 1.0,
-        "employer_type": 1.0,
-        "job_title": 1.0,
-        "soc_code": 1.0,
-        "worksite_address": 1.0,
-        "worksite_state": 1.0,
-        "worksite_county": 1.0,
-        "wage_level": 1.0,
-        "offered_wage": 1.0,
-        "wage_unit": 1.0,
-        "begin_date": 1.0,
-        "end_date": 1.0,
-        "filing_date": 1.0,
-        "notice_start": 1.0,
-        "notice_end": 1.0
+        "employer": 0.95,
+        "employer_type": 0.95,
+        "job_title": 0.95,
+        "soc_code": 0.95,
+        "worksite_address": 0.95,
+        "worksite_state": 0.95,
+        "worksite_county": 0.95,
+        "wage_level": 0.95,
+        "offered_wage": 0.95,
+        "wage_unit": 0.95,
+        "begin_date": 0.95,
+        "end_date": 0.95,
+        "filing_date": 0.95,
+        "notice_start": 0.95,
+        "notice_end": 0.95
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 2292,
-      "seconds": 8.17,
+      "tokens_in": 2457,
+      "tokens_out": 1949,
+      "seconds": 6.13,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -654,7 +654,7 @@
         "employer_type": "company",
         "job_title": "Registered Nurse",
         "soc_code": "29-1141",
-        "worksite_address": "300 Example Boulevard",
+        "worksite_address": "300 Example Boulevard, Brooklyn, NY 00000",
         "worksite_state": "NY",
         "worksite_county": "Kings County",
         "wage_level": "III",
@@ -666,31 +666,31 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0027798000000000002
+      "cost": 0.0024912000000000003
     },
     {
       "id": "scan-11",
       "confidence": {
-        "employer": 0.95,
+        "employer": 1.0,
         "employer_type": 1.0,
-        "job_title": 0.95,
-        "soc_code": 0.95,
-        "worksite_address": 0.95,
-        "worksite_state": 0.95,
-        "worksite_county": 0.95,
-        "wage_level": 0.95,
-        "offered_wage": 0.95,
-        "wage_unit": 0.95,
-        "begin_date": 0.95,
-        "end_date": 0.95,
-        "filing_date": 0.95,
-        "notice_start": 0.95,
-        "notice_end": 0.95
+        "job_title": 1.0,
+        "soc_code": 1.0,
+        "worksite_address": 1.0,
+        "worksite_state": 1.0,
+        "worksite_county": 1.0,
+        "wage_level": 1.0,
+        "offered_wage": 1.0,
+        "wage_unit": 1.0,
+        "begin_date": 1.0,
+        "end_date": 1.0,
+        "filing_date": 1.0,
+        "notice_start": 1.0,
+        "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 1851,
-      "seconds": 7.82,
+      "tokens_in": 2457,
+      "tokens_out": 2828,
+      "seconds": 7.85,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -717,7 +717,7 @@
         "employer_type": "company",
         "job_title": "Computer Network Architect",
         "soc_code": "15-1243",
-        "worksite_address": "400 Example Way",
+        "worksite_address": "400 Example Way, Seattle, WA 00000",
         "worksite_state": "WA",
         "worksite_county": "King County",
         "wage_level": "II",
@@ -729,7 +729,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0023829000000000003
+      "cost": 0.0032823
     },
     {
       "id": "scan-12",
@@ -751,9 +751,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 2066,
-      "seconds": 8.72,
+      "tokens_in": 2457,
+      "tokens_out": 2221,
+      "seconds": 6.35,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -780,7 +780,7 @@
         "employer_type": "company",
         "job_title": "Civil Engineer",
         "soc_code": "17-2051",
-        "worksite_address": "500 Example Street",
+        "worksite_address": "500 Example Street, Denver, CO 00000",
         "worksite_state": "CO",
         "worksite_county": "Denver County",
         "wage_level": "III",
@@ -792,7 +792,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0025764
+      "cost": 0.002736
     },
     {
       "id": "scan-13",
@@ -814,9 +814,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 2359,
-      "seconds": 10.27,
+      "tokens_in": 2457,
+      "tokens_out": 2743,
+      "seconds": 7.14,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -843,7 +843,7 @@
         "employer_type": "company",
         "job_title": "Computer Occupations, All Other",
         "soc_code": "15-1299",
-        "worksite_address": "600 Example Parkway, Building C, Floor 12",
+        "worksite_address": "600 Example Parkway, Building C, Floor 12, Atlanta, GA 00000",
         "worksite_state": "GA",
         "worksite_county": "Fulton County",
         "wage_level": "IV",
@@ -855,7 +855,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0028401
+      "cost": 0.0032058
     },
     {
       "id": "scan-14",
@@ -877,9 +877,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 2390,
-      "tokens_out": 2191,
-      "seconds": 9.18,
+      "tokens_in": 2457,
+      "tokens_out": 2041,
+      "seconds": 6.47,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -906,7 +906,7 @@
         "employer_type": "company",
         "job_title": "Financial and Investment Analyst",
         "soc_code": "13-2051",
-        "worksite_address": "700 Example Court",
+        "worksite_address": "700 Example Court, Boston, MA 00000",
         "worksite_state": "MA",
         "worksite_county": "Suffolk County",
         "wage_level": "I",
@@ -918,7 +918,7 @@
         "notice_start": "2026-09-17",
         "notice_end": "2026-10-01"
       },
-      "cost": 0.0026889
+      "cost": 0.002574
     },
     {
       "id": "scan-15",
@@ -940,9 +940,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 6179,
-      "tokens_out": 1956,
-      "seconds": 8.53,
+      "tokens_in": 6246,
+      "tokens_out": 2101,
+      "seconds": 6.79,
       "pages": 3,
       "fields": {
         "employer": true,
@@ -969,7 +969,7 @@
         "employer_type": "company",
         "job_title": "Statistician",
         "soc_code": "15-2041",
-        "worksite_address": "800 Example Road",
+        "worksite_address": "800 Example Road, Durham, NC 00000",
         "worksite_state": "NC",
         "worksite_county": "Durham County",
         "wage_level": "II",
@@ -981,7 +981,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.0036141
+      "cost": 0.0037646999999999997
     },
     {
       "id": "scan-16",
@@ -1003,9 +1003,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 1450,
-      "tokens_out": 1600,
-      "seconds": 7.12,
+      "tokens_in": 1517,
+      "tokens_out": 1868,
+      "seconds": 5.49,
       "pages": 1,
       "fields": {
         "employer": true,
@@ -1032,7 +1032,7 @@
         "employer_type": "company",
         "job_title": "Mechanical Engineer",
         "soc_code": "17-2141",
-        "worksite_address": "1100 Example Lane",
+        "worksite_address": "1100 Example Lane, Columbus, OH 00000",
         "worksite_state": "OH",
         "worksite_county": "Franklin County",
         "wage_level": "III",
@@ -1044,7 +1044,7 @@
         "notice_start": "2026-09-01",
         "notice_end": "2026-09-16"
       },
-      "cost": 0.001875
+      "cost": 0.0021363000000000003
     },
     {
       "id": "scan-17",
@@ -1066,9 +1066,9 @@
         "notice_end": 1.0
       },
       "error": null,
-      "tokens_in": 6179,
-      "tokens_out": 1779,
-      "seconds": 6.17,
+      "tokens_in": 6246,
+      "tokens_out": 2325,
+      "seconds": 7.13,
       "pages": 3,
       "fields": {
         "employer": true,
@@ -1095,7 +1095,7 @@
         "employer_type": "higher_ed",
         "job_title": "Assistant Professor of Business",
         "soc_code": "25-1021",
-        "worksite_address": "1200 Example Hall",
+        "worksite_address": "1200 Example Hall, Pittsburgh, PA 00000",
         "worksite_state": "PA",
         "worksite_county": "Allegheny County",
         "wage_level": "III",
@@ -1107,7 +1107,7 @@
         "notice_start": "2027-02-15",
         "notice_end": "2027-03-01"
       },
-      "cost": 0.0034548
+      "cost": 0.0039663
     }
   ]
 }

@@ -14,7 +14,7 @@ const UNIT_WORD = { hour: "hour", week: "week", biweekly: "two weeks", month: "m
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
-const state = { fields: null, result: null, pages: null, countyState: "" };
+const state = { fields: null, result: null, pages: null, address: null, payTouched: false, sent: null, countyState: "" };
 
 const usd = (v) => {
   const n = Number(v);
@@ -184,6 +184,7 @@ async function loadCounties(st) {
 
 function openWork(data) {
   state.fields = data.fields; state.result = null; state.pages = data.pages || null;
+  state.address = data.fields.worksite_address ?? null; state.payTouched = false;
   for (const k of FIELDS) setField(k, data.fields[k]);
   if (data.fields.employer_type !== "higher_ed") setField("employer_type", "company");
   loadCounties(data.fields.worksite_state);
@@ -198,7 +199,8 @@ function openWork(data) {
   const unsure = $("unsure-text");
   if (low.length) {
     unsure.textContent = `Please check ${low.length === 1 ? "this field" : `these ${low.length} fields`}: ${low.map((k) => LABELS[k]).join(", ")}. They are marked "Please check".`;
-    if (data.county_choices?.length) unsure.textContent += ` For County, pick one: ${data.county_choices.join(" or ")}.`;
+    if (data.county_choices?.length) unsure.textContent += data.county_choices.length > 1
+      ? ` For County, pick one: ${data.county_choices.join(" or ")}.` : ` If the county is ${data.county_choices[0]}, enter that full name.`;
     unsure.hidden = false;
   } else unsure.hidden = true;
   $("confirm-intro").hidden = false; $("results").hidden = true; $("fields").classList.remove("folded");
@@ -210,7 +212,7 @@ function openWork(data) {
 }
 
 function readForm() {
-  const out = {};
+  const out = { worksite_address: state.address }; // not on the form; the check compares its city with the county
   for (const k of FIELDS) {
     const v = $(`f-${k}`).value.trim();
     out[k] = v === "" ? null : v;
@@ -231,8 +233,10 @@ async function runCheck(ev) {
   }
   const btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
   try {
-    const result = await (await api("/api/check", { fields, pages: state.pages })).json();
-    state.fields = fields; state.result = result;
+    const sent = { fields, pages: state.pages, pay_confirmed: state.payTouched };
+    const result = await (await api("/api/check", sent)).json();
+    state.fields = fields; state.result = result; state.sent = sent;
+    for (const k of ["worksite_county", "wage_unit"]) setField(k, result.fields[k]); // the full county name; no unit if it needs a pick
     renderResult(result);
   } catch (e) {
     fail("check-error", e.message);
@@ -310,7 +314,7 @@ async function download() {
   clear("download-error");
   const btn = $("download"); btn.disabled = true; const label = btn.textContent; btn.textContent = "Building the packet…";
   try {
-    const blob = await (await api("/api/packet", { fields: state.fields, pages: state.pages })).blob();
+    const blob = await (await api("/api/packet", state.sent)).blob();
     const url = URL.createObjectURL(blob);
     const a = el("a"); a.href = url; a.download = "public-access-file-packet.pdf"; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -332,7 +336,10 @@ async function boot() {
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => e.preventDefault());
   $("fields").addEventListener("submit", runCheck);
-  $("fields").addEventListener("input", (e) => e.target.closest(".field.unsure")?.classList.add("confirmed"));
+  $("fields").addEventListener("input", (e) => {
+    e.target.closest(".field.unsure")?.classList.add("confirmed");
+    if (["f-offered_wage", "f-wage_unit"].includes(e.target.id)) state.payTouched = true;
+  });
   $("f-worksite_state").addEventListener("change", (e) => { $("f-worksite_county").value = ""; loadCounties(e.target.value); });
   $("download").addEventListener("click", download);
   $("unfold").addEventListener("click", () => { $("fields").classList.remove("folded"); $("f-employer").focus(); });

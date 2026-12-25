@@ -15,6 +15,7 @@ POSTING_WINDOW_DAYS = 30  # notice goes up on or within 30 days before filing
 # Title words and the lowest / highest level they fit. Heuristic, reported as a warning.
 MIN_LEVEL_WORDS = {"principal": 3, "director": 3, "head": 3, "chief": 3, "staff": 2, "senior": 2, "sr": 2, "lead": 2, "manager": 2}
 MAX_LEVEL_WORDS = {"intern": 1, "junior": 2, "jr": 2, "entry": 1, "trainee": 1, "associate": 2, "assistant": 2}
+PAY_WORDS = {"week": "weekly", "biweekly": "two-week", "month": "monthly", "year": "yearly"}
 LEVEL_NUM = {"I": 1, "II": 2, "III": 3, "IV": 4}
 
 REQUIRED = ("employer", "job_title", "soc_code", "wage_level", "offered_wage", "wage_unit", "begin_date", "end_date")
@@ -85,6 +86,12 @@ def level_fit(title: str, level: str) -> str | None:
     return None
 
 
+def pay_where(lca: dict) -> dict:
+    """The look-up arguments for this filing's job and place."""
+    return {"soc": lca.get("soc_code"), "state": lca.get("worksite_state"), "place": lca.get("worksite_county"), "area": lca.get("worksite_area"),
+            "address": lca.get("worksite_address"), "table": "acwia" if lca.get("employer_type") == "higher_ed" else "all_industries"}
+
+
 def check(lca: dict) -> Result:
     """Run every rule over one extracted LCA (a dict of the fields in extraction.FIELDS)."""
     r = Result()
@@ -110,12 +117,12 @@ def check(lca: dict) -> Result:
         if not wages.soc_code(lca["soc_code"]):
             add("BAD_SOC", "error", f'"{lca["soc_code"]}" is not a SOC code.')
         elif pay_ok and (area or (state and place)):
-            table = "acwia" if lca.get("employer_type") == "higher_ed" else "all_industries"
+            where = pay_where(lca)
             try:
-                pw = wages.prevailing_wage(lca["soc_code"], level, state=state, place=place, area=area, table=table)
+                pw = wages.prevailing_wage(level=level, **where)
                 res = wages.check_offered(lca["offered_wage"], lca["wage_unit"], pw)
                 r.prevailing = {"soc": pw.soc, "area": pw.area, "area_name": pw.area_name, "level": pw.level,
-                                "table": table, "hourly": str(pw.hourly), "yearly": str(pw.yearly), "wage_year": pw.wage_year}
+                                "table": where["table"], "hourly": str(pw.hourly), "yearly": str(pw.yearly), "wage_year": pw.wage_year}
                 r.wage = {k: (str(v) if not isinstance(v, bool) else v) for k, v in res.items()}
                 if not res["passes"]:
                     unit = "hour" if str(lca["wage_unit"]).lower().startswith("hour") else "year"
@@ -123,6 +130,11 @@ def check(lca: dict) -> Result:
                     add("BELOW_FLOOR", "error",
                         f"Offered {lca['offered_wage']} per {lca['wage_unit']} is below the Level {level} prevailing wage "
                         f"of {pwv} per {unit} in {pw.area_name}; short by {res['short']} per {unit}.")
+                if far := wages.far_from_usual(pay, lca["wage_unit"], **where):
+                    msg = f"This pay is far {far} the usual range for this job and place."
+                    if far == "above" and (units := wages.typical_as(pay, lca["wage_unit"], **where)):
+                        msg += f" This amount would be typical as {' or '.join(PAY_WORDS[u] for u in units)} pay. Check the pay period."
+                    add("PAY_UNUSUAL", "warning", msg)
             except wages.WageError as e:
                 code = "AMBIGUOUS_AREA" if e.candidates else "UNKNOWN_AREA" if e.field == "worksite" else "WAGE_UNAVAILABLE"
                 add(code, "warning" if code == "WAGE_UNAVAILABLE" else "error", e.reason)

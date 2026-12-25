@@ -38,7 +38,8 @@ UNIT_WORDS = {"hour": "hour", "hourly": "hour", "hr": "hour", "hrs": "hour", "we
               "biweekly": "biweekly", "biweek": "biweekly", "month": "month", "monthly": "month",
               "mo": "month", "year": "year", "yearly": "year", "yr": "year", "annual": "year", "annually": "year",
               "annum": "year"}
-TOTAL_SECONDS = 50  # one read with its retries; the host stops the function at maxDuration (60) in vercel.json
+HOST_SECONDS = 60  # maxDuration in vercel.json
+TOTAL_SECONDS = 50  # one read with its retries; the host stops the function at HOST_SECONDS
 MAX_RETRIES = 2  # extra tries when the service is busy or failing
 BACKOFF = (1, 2)  # seconds before each of those tries
 MIN_TRY_SECONDS = 15  # a read takes 11 to 15 seconds; do not start another try with less time than this
@@ -46,7 +47,7 @@ MAX_REPLY = 2_000_000
 MAX_REPLY_TEXT = 200_000  # a full answer is about 2,000 characters
 MODEL = os.environ.get("NEBIUS_VL_MODEL", "nvidia/Nemotron-3.5-Super-VL")  # id per Nebius deprecation notice; confirm with /models
 _tokens = os.environ.get("NEBIUS_MAX_TOKENS", "")
-MAX_TOKENS = int(_tokens) if re.fullmatch(r"[1-9][0-9]{0,5}", _tokens) else 8000  # about 3,000 are used, most before the answer
+MAX_TOKENS = int(_tokens) if re.fullmatch(r"[1-9][0-9]{3,4}", _tokens) and int(_tokens) <= 16_000 else 8000  # about 3,000 are used, most before the answer
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 PROMPT = ("Read this H-1B Labor Condition Application. Return only JSON with these keys (null if absent): "
@@ -61,7 +62,9 @@ SCHEMA_PROMPT = (
     "with exactly these keys: " + ", ".join(FIELDS) + ". Rules: copy dates exactly as printed (mm/dd/yyyy); offered_wage is the lowest "
     "number in the offered wage range, as a number with no symbols; wage_unit one of hour|week|biweekly|month|year; "
     "wage_level one of I|II|III|IV; soc_code like 15-1252; worksite_state a 2-letter code; worksite_county the county "
-    "name as printed (for example Montgomery County); employer_type is higher_ed only if the employer is a college, "
+    "name as printed (for example Montgomery County); worksite_address the full address of the first place of employment as printed, "
+    "with its street, city, state and ZIP boxes joined in that order (for example 200 Example Avenue, Springfield, IL 00000), "
+    "null if its street and city boxes are blank, and never the employer's own address; employer_type is higher_ed only if the employer is a college, "
     "university or nonprofit research body, else company. notice_start and notice_end are the dates the notice was posted. "
     "confidence is how sure you are that the value is printed on the page exactly so. Use null with confidence 1 when a "
     "field is truly blank, and never guess a value that is not on the page.")
@@ -139,7 +142,7 @@ def _clean(key: str, value):
         return None, True
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
         return None, False
-    text = " ".join(str(value).split())[:MAX_TEXT]
+    text = " ".join(str(value).split())[:2 * MAX_TEXT if key == "worksite_address" else MAX_TEXT]  # the city comes late in an address
     if key == "offered_wage":
         v = _money(text)[0] if isinstance(value, str) else value
         if v is None or not 0 < v < 10_000_000:
@@ -259,15 +262,32 @@ def _no_repeats(pairs: list) -> dict:
     return out
 
 
+_KEYS = {k.replace("_", "") for k in FIELDS}
+
+
+def _has_field_keys(obj) -> bool:
+    """True if any key at any depth is one of FIELDS, however it is spelled ("Offered Wage", "offeredWage")."""
+    todo = [obj]
+    while todo:
+        item = todo.pop()
+        if isinstance(item, dict):
+            if any(re.sub(r"[^a-z]", "", k.lower()) in _KEYS for k in item):
+                return True
+            todo.extend(item.values())
+        elif isinstance(item, list):
+            todo.extend(item)
+    return False
+
+
 def find_fields(text: str) -> dict:
     """The one answer in the text. Prose, fences and {notes} around it are skipped.
 
-    Anything that leaves doubt is a failed read, never a pick: two different answers, or a broken object or another
-    object after the answer. The scan stops at the first broken object, so it is linear in the text.
+    Anything that leaves doubt is a failed read, never a pick: two different answers in any shape, or a broken
+    object or another object after the answer. The scan stops at the first broken object, so it is linear in the text.
     """
     if len(text) > MAX_REPLY_TEXT:
         raise ReadError("unclear")
-    decoder, at, best, other = json.JSONDecoder(object_pairs_hook=_no_repeats), 0, None, False
+    decoder, at, best, other, drafts = json.JSONDecoder(object_pairs_hook=_no_repeats), 0, None, False, []
     while (at := text.find("{", at)) >= 0:
         if note := re.compile(r"\{[^{}\"':]*\}").match(text, at):  # {page 1}: prose, not an object
             at = note.end()
@@ -280,12 +300,16 @@ def find_fields(text: str) -> dict:
             if best is not None:
                 raise ReadError("unclear")
             other = True
+            if _has_field_keys(obj):
+                drafts.append(obj)
         elif best is not None and validate(obj) != validate(best):
             raise ReadError("unclear")
         else:
             best = obj
     if best is None:
         raise ReadError("wrong_shape" if other else "no_json")
+    if _has_field_keys({k: v for k, v in best.items() if k != "fields"}) or any(validate(d)[0] != validate(best)[0] for d in drafts):
+        raise ReadError("unclear")
     return best
 
 

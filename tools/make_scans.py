@@ -150,6 +150,14 @@ def section_de(p: Page):
     p.checks("1. Is the employer represented by an attorney or agent?", (("y", "Yes"), ("n", "No")), "n")
 
 
+def full_address(street: str | None, city_zip: str | None, state: str | None) -> str | None:
+    """The answer for one place of employment: "200 Example Avenue, Chicago, IL 00000" from its printed boxes."""
+    if not street and not city_zip:
+        return None
+    city, _, zip_code = (city_zip or "").rpartition(" ")
+    return ", ".join(p for p in (street, city, f"{state or ''} {zip_code}".strip()) if p)
+
+
 def place_block(p: Page, x: dict, title: str, address, city_state, county, state, keys: bool):
     p.text(66, p.y + 6, title, 17, "bold")
     p.y += 30
@@ -162,7 +170,9 @@ def place_block(p: Page, x: dict, title: str, address, city_state, county, state
 def section_f(p: Page, x: dict, r: dict):
     p.section("F. Employment and Wage Information")
     extra = r.get("extra_worksites", [])
-    place_block(p, x, "a. Place of Employment 1", x["worksite_address"], r.get("city", ""),
+    if x["worksite_address"] != full_address(r.get("street"), r.get("city"), x["worksite_state"]):
+        raise ValueError("worksite_address is not the address in the printed boxes")
+    place_block(p, x, "a. Place of Employment 1", r.get("street"), r.get("city", ""),
                 x["worksite_county"], x["worksite_state"], True)
     unit = x["wage_unit"]
     p.row((1, "5. Wage Rate Paid to Nonimmigrant Workers - From", cash(x["offered_wage"]), "offered_wage"),

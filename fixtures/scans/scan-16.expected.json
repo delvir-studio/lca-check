@@ -10,6 +10,7 @@
     "noise": 18,
     "jpeg": 55,
     "shade": 25,
+    "street": "1100 Example Lane",
     "city": "Columbus 00000"
   },
   "expected": {
@@ -17,7 +18,7 @@
     "employer_type": "company",
     "job_title": "Mechanical Engineer",
     "soc_code": "17-2141",
-    "worksite_address": "1100 Example Lane",
+    "worksite_address": "1100 Example Lane, Columbus, OH 00000",
     "worksite_state": "OH",
     "worksite_county": "Franklin County",
     "wage_level": "III",

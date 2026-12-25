@@ -6,28 +6,28 @@ Run 2026-12-25, model `nvidia/Nemotron-3.5-Super-VL`, service `api.tokenfactory.
 
 | Document | employer | employer_type | job_title | soc_code | worksite_address | worksite_state | worksite_county | wage_level | offered_wage | wage_unit | begin_date | end_date | filing_date | notice_start | notice_end | verdict | tokens in | tokens out | seconds | cost USD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| scan-01 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 2804 | 8.3 | 0.003241 |
-| scan-02 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 4418 | 12.92 | 0.004693 |
-| scan-03 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 4040 | 10.27 | 0.004353 |
-| scan-04 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 2927 | 8.22 | 0.003351 |
-| scan-05 | FAIL | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 3529 | 9.14 | 0.003893 |
-| scan-06 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 4083 | 10.38 | 0.004392 |
-| scan-07 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 4964 | 15.81 | 0.005185 |
-| scan-08 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 3906 | 13.07 | 0.004232 |
-| scan-09 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 2159 | 9.65 | 0.002660 |
-| scan-10 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 2292 | 8.17 | 0.002780 |
-| scan-11 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 1851 | 7.82 | 0.002383 |
-| scan-12 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 2066 | 8.72 | 0.002576 |
-| scan-13 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 2359 | 10.27 | 0.002840 |
-| scan-14 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2390 | 2191 | 9.18 | 0.002689 |
-| scan-15 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 6179 | 1956 | 8.53 | 0.003614 |
-| scan-16 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 1450 | 1600 | 7.12 | 0.001875 |
-| scan-17 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 6179 | 1779 | 6.17 | 0.003455 |
+| scan-01 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2312 | 12.4 | 0.002818 |
+| scan-02 | FAIL | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2005 | 6.23 | 0.002542 |
+| scan-03 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 3226 | 8.73 | 0.003641 |
+| scan-04 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2113 | 6.56 | 0.002639 |
+| scan-05 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 3315 | 8.62 | 0.003721 |
+| scan-06 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2427 | 7.11 | 0.002921 |
+| scan-07 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 3933 | 10.09 | 0.004277 |
+| scan-08 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2652 | 7.46 | 0.003124 |
+| scan-09 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2372 | 7.69 | 0.002872 |
+| scan-10 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 1949 | 6.13 | 0.002491 |
+| scan-11 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2828 | 7.85 | 0.003282 |
+| scan-12 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2221 | 6.35 | 0.002736 |
+| scan-13 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2743 | 7.14 | 0.003206 |
+| scan-14 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 2457 | 2041 | 6.47 | 0.002574 |
+| scan-15 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 6246 | 2101 | 6.79 | 0.003765 |
+| scan-16 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 1517 | 1868 | 5.49 | 0.002136 |
+| scan-17 | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | pass | 6246 | 2325 | 7.13 | 0.003966 |
 | accuracy | 94% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | | | | |
 
 ## Misses
 
-- scan-05 employer: expected `Example Pinecrest Semiconductor Inc.`, got `Example Pincrest Semiconductor Inc.`
+- scan-02 employer: expected `Example Calloway Data LLC`, got `Example Callaway Data LLC`
 
 ## How values are compared
 

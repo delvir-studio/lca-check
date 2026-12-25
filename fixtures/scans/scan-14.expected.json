@@ -10,6 +10,7 @@
     "noise": 14,
     "jpeg": 70,
     "shade": 25,
+    "street": "700 Example Court",
     "city": "Boston 00000",
     "part_time": true,
     "stamp": "offered_wage"
@@ -19,7 +20,7 @@
     "employer_type": "company",
     "job_title": "Financial and Investment Analyst",
     "soc_code": "13-2051",
-    "worksite_address": "700 Example Court",
+    "worksite_address": "700 Example Court, Boston, MA 00000",
     "worksite_state": "MA",
     "worksite_county": "Suffolk County",
     "wage_level": "I",
