@@ -51,7 +51,7 @@ The call, step by step:
 
 **The model reads; our code decides.** The model never sees the wage tables and never gives a verdict. Python code looks up the floor and does the arithmetic, so the same fields always give the same answer.
 
-The app is Python's standard library and plain JavaScript. 744 unit tests and 43 browser tests cover it, and none of them makes a paid call. The wage tables are the Department of Labor's own files for July 2026 to June 2027.
+The app is Python's standard library and plain JavaScript. 759 unit tests and 45 browser tests cover it, and none of them makes a paid call. The wage tables are the Department of Labor's own files for July 2026 to June 2027.
 
 ### Accuracy and cost
 
