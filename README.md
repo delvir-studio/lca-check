@@ -4,6 +4,8 @@ Check an H-1B Labor Condition Application against the official OFLC prevailing-w
 
 Live: https://lcacheck.delvir.co
 
+Demo video (2:30): https://youtu.be/qL4G3kDubWk
+
 Built for the Nebius AI Builder Hackathon. What the entry says, and the demo film's script: `devpost/SUBMISSION.md`, `video/SPEC.md`.
 
 **All filings in this repository are synthetic:** made-up employers, addresses and roles, no real people. The wage tables are real. The reader scored 99.6% of fields and 100% of wage verdicts on 17 synthetic scans; no real certified filing has been tested (`docs/ACCURACY.md`).

@@ -116,7 +116,7 @@ Nebius, NVIDIA and Nemotron are named only to say what the project uses. No endo
 
 - Live: https://lcacheck.delvir.co
 - Code: https://github.com/delvir-studio/lca-check
-- Video: (YouTube link, after upload)
+- Video: https://youtu.be/qL4G3kDubWk
 
 ## Testing instructions
 
