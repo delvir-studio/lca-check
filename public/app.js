@@ -267,6 +267,7 @@ function renderResult(r) {
     $("offered-sub").textContent = hourly ? `${usd(w.offered_yearly)} a year` : `${usd(w.offered_hourly)} an hour`;
     $("offered-src").textContent = ` · ${usd(f.offered_wage)} per ${UNIT_WORD[f.wage_unit] || f.wage_unit}`;
     $("pw-year").textContent = hourly ? `${usd(pw.hourly)}/hr` : `${usd(pw.yearly)}/yr`;
+    $("pw-hint").textContent = r.other_year ? `The ${pw.wage_year} floor` : "The least you may pay";
     $("pw-sub").textContent = hourly ? `${usd(pw.yearly)} a year` : `${usd(pw.hourly)} an hour`;
     const s = $("pw-src"); s.replaceChildren();
     s.append(`Level ${pw.level} · ${pw.area_name} · ${pw.soc}${r.soc_title ? ` ${r.soc_title}` : ""}. `);

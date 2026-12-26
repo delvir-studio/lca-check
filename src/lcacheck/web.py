@@ -329,7 +329,7 @@ def run_check(raw: dict, pages=None, pay_confirmed: bool = True) -> dict:
                 f["fix"] = "Check the wage table in force on the filing date before you change the pay."
     out = {"fields": fields, "verdict": verdict, "flags": flags,
            "prevailing": res["prevailing"], "wage": res["wage"], "source": advice.source_line(res["prevailing"]),
-           "soc_title": titles.get(soc), "pages": pages, "pages_note": note}
+           "soc_title": titles.get(soc), "pages": pages, "pages_note": note, "other_year": other_year}
     out["paf"] = advice.paf_checklist(fields, out)
     return out
 

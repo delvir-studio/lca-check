@@ -104,7 +104,7 @@ def build(fields: dict, result: dict, today: date | None = None) -> bytes:
     y = _row(p1, y, "Wage level", fields.get("wage_level") and f"Level {fields['wage_level']}")
     y = _row(p1, y, "Offered wage", fields.get("offered_wage") and f"{advice._usd(fields['offered_wage'])} per {fields.get('wage_unit')}",
              wage and f"Same as {advice._usd(wage['offered_yearly'])} a year or {advice._usd(wage['offered_hourly'])} an hour, at {src['hoursPerYear']:,} work hours a year." or "")
-    y = _row(p1, y, "Prevailing wage", pw and f"{advice._usd(pw['yearly'])} a year ({advice._usd(pw['hourly'])} an hour)",
+    y = _row(p1, y, f"Prevailing wage ({pw['wage_year']})" if pw and result.get("other_year") else "Prevailing wage", pw and f"{advice._usd(pw['yearly'])} a year ({advice._usd(pw['hourly'])} an hour)",
              f"Source: {src['publisher']}, {src['table']} table, wage year {src['wageYear']} "
              f"(in force {src['effectiveFrom']} to {src['effectiveTo']}). {src['url']}")
     verdict = result["verdict"]

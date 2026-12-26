@@ -206,3 +206,25 @@ test("an old filing date asks to check the wage year and names no wage source", 
   const source = page.locator("#paf li").filter({ hasText: "The source of the prevailing wage you used" });
   await expect(source.locator(".paf-filled")).toHaveCount(0);
 });
+
+test("the floor label names the wage year only for another year, and goes back", async ({ page }) => {
+  await ready(page);
+  await page.locator('[data-sample="lca-06"]').click();
+  const dates = ["#f-filing_date", "#f-begin_date", "#f-end_date"];
+  const current = [];
+  for (const id of dates) current.push(await page.inputValue(id));
+  const hint = page.locator("#pw-hint");
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(hint).toHaveText("The least you may pay");
+  for (const [i, value] of ["2020-09-01", "2020-10-05", "2023-10-04"].entries()) await page.fill(dates[i], value);
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(hint).toHaveText("The 2026-27 floor");
+  await page.fill(dates[0], "");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("#flags")).toContainText("Start date is outside this wage year");
+  await expect(hint).toHaveText("The 2026-27 floor");
+  for (const [i, value] of current.entries()) await page.fill(dates[i], value);
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.locator("#verdict-head")).toHaveText("The offered wage is below the floor");
+  await expect(hint).toHaveText("The least you may pay");
+});
