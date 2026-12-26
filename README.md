@@ -84,4 +84,4 @@ Prebuilt, no remote build minutes, from a copy outside git:
 LCA Check was built during the hackathon's submission period; the first commit is 2026-12-21. It reuses the wage-data builder, the wage tables and the look-up code from our earlier project, Wage Floor; the look-up code was rewritten in Python and extended. Some standard clauses on the terms and privacy pages are reused too. Our earlier site PAF Desk also has a public access file checklist for the same regulation; the one here has its own wording and code.
 
 ## License
-MIT, Delvir Limited Liability Co. PDF.js (Apache-2.0) is vendored in `public/vendor/pdfjs` with its licenses.
+MIT, Gonzalo Alonso Castro. The live site is operated by Delvir Limited Liability Co. PDF.js (Apache-2.0) is vendored in `public/vendor/pdfjs` with its licenses.

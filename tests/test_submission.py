@@ -141,9 +141,12 @@ def test_one_reuse_statement_everywhere():
     assert len(said) == 1 and all("reuses one thing" not in t for t in (WRITEUP, read("README.md")))
 
 
-def test_legal_name_is_the_one_on_the_site():
-    name = "Delvir Limited Liability Co."
-    assert name in read("public/terms.html") and name in read("LICENSE") and "Delvir LLC" not in read("LICENSE") + read("README.md") + WRITEUP
+def test_owner_and_site_operator_names():
+    """The entrant owns the code (LICENSE); the company operates the live site (terms)."""
+    owner, operator = "Gonzalo Alonso Castro", "Delvir Limited Liability Co."
+    assert f"Copyright (c) 2026 {owner}" in read("LICENSE") and operator not in read("LICENSE")
+    assert operator in read("public/terms.html") and owner in read("README.md") and operator in read("README.md")
+    assert "Delvir LLC" not in read("LICENSE") + read("README.md") + WRITEUP
 
 
 def test_video_notes_are_the_same_in_both_places():
