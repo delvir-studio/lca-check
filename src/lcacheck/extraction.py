@@ -43,6 +43,7 @@ TOTAL_SECONDS = 50  # one read with its retries; the host stops the function at 
 MAX_RETRIES = 2  # extra tries when the service is busy or failing
 BACKOFF = (1, 2)  # seconds before each of those tries
 MIN_TRY_SECONDS = 15  # a read takes 11 to 15 seconds; do not start another try with less time than this
+RETRY_ROOM_SECONDS = 20  # a normal read takes 14 to 19 s; a cut-off read is asked again only with this much left
 MAX_REPLY = 2_000_000
 MAX_REPLY_TEXT = 200_000  # a full answer is about 2,000 characters
 MODEL = os.environ.get("NEBIUS_VL_MODEL", "nvidia/Nemotron-3.5-Super-VL")  # id per Nebius deprecation notice; confirm with /models
@@ -428,10 +429,9 @@ class TokenFactoryExtractor:
             sent = self.clock()
             status, raw = self._send(body, deadline - sent)
             if status == 200:
-                now = self.clock()
-                left = deadline - now
-                # only with room for a whole read: no shorter than the one just made
-                if _cut_off(raw) and left >= max(MIN_TRY_SECONDS, now - sent) and self.may_retry():
+                left = deadline - self.clock()
+                # only with room for a normal read, however long the cut-off one took
+                if _cut_off(raw) and left >= RETRY_ROOM_SECONDS and self.may_retry():
                     log.warning("read_retry reason=cut_short status=200")
                     self.requests += 1
                     status, raw = self._send(body, left)  # its answer is final: nothing more is sent after it

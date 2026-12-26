@@ -71,8 +71,8 @@ def test_no_retry_when_the_day_is_used_up(service, monkeypatch):
     assert post() == CUT_MESSAGE and len(log.sent) == 1 and counted() == (1, 1, 1)
 
 
-@pytest.mark.parametrize("took,calls", [(25, 2), (25.1, 1), (40, 1)])
-def test_retry_needs_as_long_as_the_first_read_took(service, took, calls):
+@pytest.mark.parametrize("took,calls", [(24.9, 2), (30, 2), (30.1, 1), (31, 1)])  # 30 s leaves exactly 20, 30.1 leaves 19.9
+def test_retry_needs_twenty_seconds_left(service, took, calls):
     log = service(CUT, GOOD)
     log.took = took
     status, out = post()
@@ -80,11 +80,12 @@ def test_retry_needs_as_long_as_the_first_read_took(service, took, calls):
     assert status == 200 if calls == 2 else (status, out) == CUT_MESSAGE
 
 
-@pytest.mark.parametrize("spent,calls", [(28, 2), (29, 1)])
-def test_a_slow_upload_leaves_no_time_to_retry(service, spent, calls):
-    log = service(CUT, GOOD)  # 55 - spent to read, 12 used, at least 15 needed
+@pytest.mark.parametrize("took,calls", [(20, 2), (21, 1)])
+def test_a_slow_upload_leaves_less_time_to_retry(service, took, calls):
+    log = service(CUT, GOOD)  # 15 s of upload leaves 40 to read, and the retry needs 20 of them
+    log.took = took
     try:
-        web.extract({"pages": [page(png(1237, 1600))]}, IP, spent)
+        web.extract({"pages": [page(png(1237, 1600))]}, IP, 15)
     except web.HttpError as e:
         assert e.message == web.READ_ERRORS["cut_short"][1]
     assert len(log.sent) == calls

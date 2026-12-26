@@ -42,16 +42,16 @@ The call, step by step:
 |---|---|
 | Page images made in the browser | [public/app.js#L106](https://github.com/delvir-studio/lca-check/blob/main/public/app.js#L106) `pagesFrom` |
 | Upload route and limits | [src/lcacheck/web.py#L233](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/web.py#L233) `extract` |
-| Request body: model, schema, images | [src/lcacheck/extraction.py#L393](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L393) `pages_body` |
-| The strict schema | [src/lcacheck/extraction.py#L73](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L73) `json_schema` |
-| The call to Token Factory | [src/lcacheck/extraction.py#L402](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L402) `_send` |
-| Short retries when it is busy | [src/lcacheck/extraction.py#L422](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L422) `_reply` |
-| One clear answer, or a failed read | [src/lcacheck/extraction.py#L282](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L282) `find_fields` |
+| Request body: model, schema, images | [src/lcacheck/extraction.py#L394](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L394) `pages_body` |
+| The strict schema | [src/lcacheck/extraction.py#L74](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L74) `json_schema` |
+| The call to Token Factory | [src/lcacheck/extraction.py#L403](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L403) `_send` |
+| Short retries when it is busy | [src/lcacheck/extraction.py#L423](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L423) `_reply` |
+| One clear answer, or a failed read | [src/lcacheck/extraction.py#L283](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L283) `find_fields` |
 | The wage check: our code, not the model | [src/lcacheck/rules.py#L95](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/rules.py#L95) `check` |
 
 **The model reads; our code decides.** The model never sees the wage tables and never gives a verdict. Python code looks up the floor and does the arithmetic, so the same fields always give the same answer.
 
-The app is Python's standard library and plain JavaScript. 790 unit tests and 46 browser tests cover it, and none of them makes a paid call. The wage tables are the Department of Labor's own files for July 2026 to June 2027.
+The app is Python's standard library and plain JavaScript. 791 unit tests and 46 browser tests cover it, and none of them makes a paid call. The wage tables are the Department of Labor's own files for July 2026 to June 2027.
 
 ### Accuracy and cost
 
@@ -96,7 +96,7 @@ LCA Check was built during the submission period; the first commit is 2026-12-21
 
 **Model and version:** NVIDIA Nemotron 3.5 Super VL, id `nvidia/Nemotron-3.5-Super-VL`. **Hosting provider:** Nebius Token Factory, called directly.
 
-**Where and how:** it reads every uploaded filing. It gets the page images and returns 15 fields under a strict schema, each with a confidence that decides which fields the user is asked to check ([extraction.py#L382](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L382)).
+**Where and how:** it reads every uploaded filing. It gets the page images and returns 15 fields under a strict schema, each with a confidence that decides which fields the user is asked to check ([extraction.py#L383](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L383)).
 
 **What it adds:** without it, a user would type every field from the filing by hand. An LCA is a dense form of boxes and tick marks, and scans come skewed and stamped. The model finds the ticked wage level and pay period, reads pay under a rubber stamp, and copes with handwriting-style type. On 17 synthetic test filings, 99.6% of fields were right. No real certified filing has been tested.
 
