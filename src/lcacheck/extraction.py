@@ -331,6 +331,15 @@ def _reply_text(raw: bytes) -> str:
     return content
 
 
+def _cut_off(raw: bytes) -> bool:
+    """True if this reply stopped at the output limit."""
+    try:
+        _reply_text(raw)
+    except ReadError as e:
+        return e.reason == "cut_short"
+    return False
+
+
 # What the service's error text says, for a status that can mean several things. Links are taken out first: a busy
 # reply may point to a billing page. The text itself is never shown or logged.
 _ERROR_TEXT = tuple((reason, re.compile(words)) for reason, words in (
@@ -368,7 +377,8 @@ FILE_FAULT = frozenset({"empty_reply", "cut_short", "no_json", "unclear", "wrong
 class TokenFactoryExtractor:
     """Nebius Token Factory, called directly. Images only; rasterize PDFs first (see docs/PROBE.md)."""
 
-    def __init__(self, api_key: str | None = None, model: str = MODEL, base_url: str | None = None, may_retry=lambda: True):
+    def __init__(self, api_key: str | None = None, model: str = MODEL, base_url: str | None = None, may_retry=lambda: True,
+                 clock=None):
         self.api_key = api_key or os.environ.get("NEBIUS_API_KEY")
         if not self.api_key:
             raise MissingKey("Set NEBIUS_API_KEY to use the Token Factory reader.")
@@ -377,6 +387,7 @@ class TokenFactoryExtractor:
             base_url = override
         self.requests = 0  # sent so far
         self.may_retry = may_retry  # asked before every request after the first, so each one is counted
+        self.clock = clock or time.monotonic
         self.model, self.base_url = model, (base_url or BASE_URL).rstrip("/") + "/"
 
     def pages_body(self, pages: list[tuple[bytes, str]]) -> dict:
@@ -409,15 +420,26 @@ class TokenFactoryExtractor:
             raise ReadError("timeout" if isinstance(getattr(e, "reason", None), TimeoutError) else "unreachable") from None
 
     def _reply(self, body: dict, timeout: float) -> bytes:
-        """Send, with bounded retries: busy or failing service, and one plain request if the strict format is refused."""
-        deadline, retries = time.monotonic() + timeout, 0
+        """Send, with bounded retries: busy or failing service, one plain request if the strict format is refused,
+        and the same request once more if the reply was cut off."""
+        deadline, retries = self.clock() + timeout, 0
         while True:
             self.requests += 1
-            status, raw = self._send(body, deadline - time.monotonic())
+            sent = self.clock()
+            status, raw = self._send(body, deadline - sent)
             if status == 200:
+                now = self.clock()
+                left = deadline - now
+                # only with room for a whole read: no shorter than the one just made
+                if _cut_off(raw) and left >= max(MIN_TRY_SECONDS, now - sent) and self.may_retry():
+                    log.warning("read_retry reason=cut_short status=200")
+                    self.requests += 1
+                    status, raw = self._send(body, left)  # its answer is final: nothing more is sent after it
+                    if status != 200:
+                        raise ReadError(error_reason(status, raw), status)
                 return raw
             refused = b"response_format" in raw or b"json_schema" in raw
-            left, enough = deadline - time.monotonic(), min(MIN_TRY_SECONDS, timeout / 2)
+            left, enough = deadline - self.clock(), min(MIN_TRY_SECONDS, timeout / 2)
             reason = error_reason(status, raw)
             if reason in ("account", "content"):
                 raise ReadError(reason, status)

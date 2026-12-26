@@ -42,16 +42,16 @@ The call, step by step:
 |---|---|
 | Page images made in the browser | [public/app.js#L106](https://github.com/delvir-studio/lca-check/blob/main/public/app.js#L106) `pagesFrom` |
 | Upload route and limits | [src/lcacheck/web.py#L233](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/web.py#L233) `extract` |
-| Request body: model, schema, images | [src/lcacheck/extraction.py#L382](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L382) `pages_body` |
+| Request body: model, schema, images | [src/lcacheck/extraction.py#L393](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L393) `pages_body` |
 | The strict schema | [src/lcacheck/extraction.py#L73](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L73) `json_schema` |
-| The call to Token Factory | [src/lcacheck/extraction.py#L391](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L391) `_send` |
-| Short retries when it is busy | [src/lcacheck/extraction.py#L411](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L411) `_reply` |
+| The call to Token Factory | [src/lcacheck/extraction.py#L402](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L402) `_send` |
+| Short retries when it is busy | [src/lcacheck/extraction.py#L422](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L422) `_reply` |
 | One clear answer, or a failed read | [src/lcacheck/extraction.py#L282](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/extraction.py#L282) `find_fields` |
 | The wage check: our code, not the model | [src/lcacheck/rules.py#L95](https://github.com/delvir-studio/lca-check/blob/main/src/lcacheck/rules.py#L95) `check` |
 
 **The model reads; our code decides.** The model never sees the wage tables and never gives a verdict. Python code looks up the floor and does the arithmetic, so the same fields always give the same answer.
 
-The app is Python's standard library and plain JavaScript. 765 unit tests and 46 browser tests cover it, and none of them makes a paid call. The wage tables are the Department of Labor's own files for July 2026 to June 2027.
+The app is Python's standard library and plain JavaScript. 790 unit tests and 46 browser tests cover it, and none of them makes a paid call. The wage tables are the Department of Labor's own files for July 2026 to June 2027.
 
 ### Accuracy and cost
 

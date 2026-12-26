@@ -35,7 +35,7 @@ The model only reads the page. `rules.py` and `wages.py` look up the floor and d
 ## How it works
 1. **Upload** a PDF, JPG or PNG (10 MB max), or pick a sample filing. PDFs are turned into page images in the browser (PDF.js, served from our own origin); photos are resized and re-encoded in the browser, which strips photo metadata. Up to 6 pages are sent (the current ETA-9035 is 6 pages; the fields we read are on pages 1, 3 and 5). If a file has more pages than were read, the confirm page, the results and the packet all say how many.
 2. **Extraction** (`POST /api/extract`): the server calls Nebius Token Factory directly (OpenAI-compatible `chat/completions`, model `nvidia/Nemotron-3.5-Super-VL`, override with `NEBIUS_VL_MODEL`), with a strict `json_schema` response format. Every field comes back as `{value, confidence}`; `extraction.validate` normalizes the ways a filing prints dates, states, pay, units, job codes and levels, and nulls anything malformed. Fields under 0.8 confidence, and empty required fields, are shown for the user to confirm. A county name that fits more than one place ("Baltimore" in Maryland, or "Houston" in Texas, which is a county far from the city) is never guessed: the user picks one. A county printed without its suffix is shown by its full name; if it is also the city in the worksite address, and the tables do not show that the two share a wage area, the user has to enter the full name. Pay that is unusual for its unit (`wages.UNUSUAL`), that contradicts it, or that is far from the usual wages for the job and place (`wages.far_from_usual`: over 2 times Level IV or under half of Level I a year) comes back with the unit blank.
-   The model reasons before it answers (on by default; we send no setting for it). Only the answer is used; a reply cut off by the output limit, or one that holds a second, different answer, is a failed read.
+   The model reasons before it answers (on by default; we send no setting for it). Only the answer is used; a reply that holds a second, different answer is a failed read. A reply cut off by the output limit is asked for once more, with the same request, if the day's total and the time left allow; cut off again, it is a failed read.
    A busy or failing service gets two short retries inside a 50-second limit, and a refused `response_format` gets one plain retry. Each failure has its own message (`web.READ_ERRORS`) and logs only a reason code.
    With no `NEBIUS_API_KEY`, the route loads a sample filing and the UI says so.
 3. **Check** (`POST /api/check`): wage floor, level fit, worksite, dates and notice posting (Phase 1 rules), ranked by severity with a fix and the rule cited. Every number carries its source: OFLC table, wage year and effective dates.
@@ -67,7 +67,7 @@ Python tests need [uv](https://docs.astral.sh/uv/); browser tests need Node 20 o
 
     uv run --no-project --with pillow python3 tools/eval_live.py --price-in <usd> --price-out <usd>
 
-Prices are per 1M tokens (the 2026-12-25 run used 0.30 and 0.90). Each run makes 17 paid reads. The scans are synthetic; no real certified filing has been tested. PDFs need `pdftoppm` (poppler).
+Prices are per 1M tokens (the 2026-12-25 run used 0.30 and 0.90). Each run makes at least 17 paid reads (one more for any read that is cut off and asked again). The scans are synthetic; no real certified filing has been tested. PDFs need `pdftoppm` (poppler).
 
 A separate check on five publicly posted filings, which are not scans or certified copies, is in [docs/REAL_FILINGS.md](docs/REAL_FILINGS.md).
 

@@ -293,8 +293,8 @@ def test_readable_replies(mock, mode, calls):
 
 
 @pytest.mark.parametrize("mode,reason,status,calls", [
-    ("null", "empty_reply", 502, 1), ("empty", "empty_reply", 502, 1), ("length", "cut_short", 502, 1), ("length_complete", "cut_short", 502, 1),
-    ("wrong_shape", "wrong_shape", 502, 1), ("missing_key", "wrong_shape", 502, 1), ("truncated", "unclear", 502, 1), ("length_thinking", "cut_short", 502, 1),
+    ("null", "empty_reply", 502, 1), ("empty", "empty_reply", 502, 1), ("length", "cut_short", 502, 2), ("length_complete", "cut_short", 502, 2),
+    ("wrong_shape", "wrong_shape", 502, 1), ("missing_key", "wrong_shape", 502, 1), ("truncated", "unclear", 502, 1), ("length_thinking", "cut_short", 502, 2),
     ("draft_then_other", "unclear", 502, 1), ("draft_then_broken", "unclear", 502, 1), ("draft_then_short", "unclear", 502, 1), ("nested", "unclear", 502, 1), ("prose", "no_json", 502, 1),
     ("not_json", "bad_reply", 502, 1), ("no_choices", "bad_reply", 502, 1), ("always_400", "refused", 502, 1), ("auth", "account", 503, 1), ("no_credit", "account", 503, 1), ("no_credit_403", "account", 503, 1),
     ("busy", "busy", 503, 3), ("error_500", "service_error", 502, 3), ("error_503", "service_error", 502, 3)])
@@ -305,6 +305,8 @@ def test_failed_replies_have_a_plain_message_and_a_logged_reason(mock, caplog, m
     assert (s, j) == (status, {"error": "read_failed", "message": web.READ_ERRORS[reason][1]})
     assert len(mock.seen) == calls
     lines = [r.getMessage() for r in caplog.records if r.name == "lcacheck"]
+    if reason == "cut_short":
+        assert lines.pop(0) == "read_retry reason=cut_short status=200"
     assert len(lines) == 1 and f"reason={reason} " in lines[0]
     for secret in ("test-key", "SECRET-DETAIL", "Northwind", "DRAFT", "THOUGHTS", PAGE["data"]):
         assert secret not in caplog.text
