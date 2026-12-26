@@ -286,7 +286,22 @@ def run_check(raw: dict, pages=None, pay_confirmed: bool = True) -> dict:
     soc = wages.soc_code(fields.get("soc_code") or "")
     titles = dict(wages._load("occupations.json")["occupations"])
     errors = [f for f in res["flags"] if f["severity"] == "error"]
-    if res["wage"] and res["wage"]["passes"] in (True, "True") and not errors:
+    codes = {f["code"] for f in res["flags"]}
+    other_year = not codes.isdisjoint(advice.OTHER_YEAR_CODES)
+    if res["wage"] and other_year:  # the floor may be the wrong year's, so neither a pass nor a fail is stated
+        unit = "hour" if fields.get("wage_unit") == "hour" else "year"
+        year = res["prevailing"]["wage_year"]
+        dated = "filing date" if "FILING_OUTSIDE_WAGE_YEAR" in codes else "start date"
+        against = (f"Pay is at or above the {year} floor" if res["wage"]["passes"] in (True, "True")
+                   else f"Pay is {advice._usd(res['wage']['short'])} per {unit} below the {year} floor")
+        verdict = {"ok": False, "headline": "Check the wage year before you rely on this result",
+                   "detail": f"The {dated} is outside the {year} wage year loaded. {against}. "
+                             "The floor that applied to this filing may be different."
+                             + (" Also fix the other items below." if any(f["code"] != "BELOW_FLOOR" for f in errors) else "")}
+        for f in res["flags"]:
+            if f["code"] == "BELOW_FLOOR":
+                f["severity"] = "warning"  # set before ranking, so it sorts with the other items to review
+    elif res["wage"] and res["wage"]["passes"] in (True, "True") and not errors:
         verdict = {"ok": True, "headline": "The offered wage meets the floor",
                    "detail": "Pay is at or above the prevailing wage for this job, place and level."
                              + (" Review the notes, then finish your public file." if res["flags"] else " Next, finish your public file.")}
@@ -308,6 +323,10 @@ def run_check(raw: dict, pages=None, pay_confirmed: bool = True) -> dict:
             f["message"] = (f"You offer {advice._usd(fields['offered_wage'])} per {fields['wage_unit']}. The Level "
                             f"{res['prevailing']['level']} floor in {res['prevailing']['area_name']} is "
                             f"{advice._usd(pwv)} per {unit}. That is {advice._usd(res['wage']['short'])} short per {unit}.")
+            if other_year:
+                f["title"] = f"Pay is below the {res['prevailing']['wage_year']} floor"
+                f["message"] += f" This is the {res['prevailing']['wage_year']} floor, which may not be the one for this filing."
+                f["fix"] = "Check the wage table in force on the filing date before you change the pay."
     out = {"fields": fields, "verdict": verdict, "flags": flags,
            "prevailing": res["prevailing"], "wage": res["wage"], "source": advice.source_line(res["prevailing"]),
            "soc_title": titles.get(soc), "pages": pages, "pages_note": note}

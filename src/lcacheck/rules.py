@@ -157,7 +157,14 @@ def check(lca: dict) -> Result:
         m = wages.meta()
         if not (m["effectiveFrom"] <= filed.isoformat() <= m["effectiveTo"]):
             add("FILING_OUTSIDE_WAGE_YEAR", "warning",
-                f"Filing date is outside the loaded wage year {m['wageYear']} ({m['effectiveFrom']} to {m['effectiveTo']}).")
+                f"Filing date is outside the loaded wage year {m['wageYear']} ({_long(m['effectiveFrom'])} to {_long(m['effectiveTo'])}).")
+    elif begin:  # no filing date: it was filed at some point in the six months up to the start date
+        m = wages.meta()
+        if (begin.isoformat() < m["effectiveFrom"]
+                or (begin - date.fromisoformat(m["effectiveTo"])).days > MAX_FILING_LEAD_DAYS):
+            add("BEGIN_OUTSIDE_WAGE_YEAR", "warning",
+                f"The start date is outside the wage year loaded ({m['wageYear']}, {_long(m['effectiveFrom'])} to {_long(m['effectiveTo'])}). "
+                "The floor shown is for that year. It may not be the floor that applied to this filing.")
     ps, pe = _date(lca.get("notice_start")), _date(lca.get("notice_end"))
     if ps and pe:
         if business_days(ps, pe) < MIN_POSTING_BUSINESS_DAYS:
@@ -165,3 +172,9 @@ def check(lca: dict) -> Result:
         if filed and not (filed - timedelta(days=POSTING_WINDOW_DAYS) <= ps <= filed):
             add("POSTING_OUT_OF_WINDOW", "warning", "Notice should go up on or within 30 days before the filing date.")
     return r
+
+
+def _long(iso: str) -> str:
+    """2026-07-01 -> July 1, 2026, as the page writes dates."""
+    d = date.fromisoformat(iso)
+    return f"{d:%B} {d.day}, {d.year}"

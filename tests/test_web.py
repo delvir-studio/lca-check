@@ -232,3 +232,67 @@ def test_no_inline_script_or_style_and_no_html_sinks():
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js and "document.write" not in js
     csp = json.loads((ROOT / "vercel.json").read_text())["headers"][0]["headers"][0]["value"]
     assert "unsafe-inline" not in csp and "'unsafe-eval'" not in csp
+
+
+CORNELL = {"employer": "Cornell University", "employer_type": "higher_ed", "job_title": "Postdoctoral Associate", "soc_code": "19-1023",
+           "worksite_state": "NY", "worksite_county": "Tompkins County", "wage_level": "I", "offered_wage": "53460", "wage_unit": "year",
+           "begin_date": "2020-10-05", "end_date": "2023-10-04"}
+
+
+def test_an_old_filing_with_no_filing_date_gets_no_flat_verdict():
+    _, _, j = call("POST", "/api/check", {"fields": CORNELL})
+    assert j["verdict"] == {"ok": False, "headline": "Check the wage year before you rely on this result",
+                            "detail": "The start date is outside the 2026-27 wage year loaded. "
+                                      "Pay is $4,780 per year below the 2026-27 floor. The floor that applied to this filing may be different."}
+    below, note = j["flags"]
+    assert (below["code"], note["code"]) == ("BELOW_FLOOR", "BEGIN_OUTSIDE_WAGE_YEAR")
+    assert below["message"].endswith("This is the 2026-27 floor, which may not be the one for this filing.")
+    assert (below["severity"], below["title"]) == ("warning", "Pay is below the 2026-27 floor")
+    assert below["fix"] == "Check the wage table in force on the filing date before you change the pay."
+    assert "(2026-27, July 1, 2026 to June 30, 2027)" in note["message"]
+    assert next(i for i in j["paf"] if i["id"] == "prevailing")["filled"] is None
+    assert "may not be the floor that applied" in note["message"]
+
+
+def test_an_old_filing_that_meets_this_years_floor_is_not_a_flat_pass():
+    _, _, j = call("POST", "/api/check", {"fields": {**CORNELL, "offered_wage": "70000"}})
+    assert j["verdict"]["ok"] is False and j["verdict"]["headline"] == "Check the wage year before you rely on this result"
+    assert "Pay is at or above the 2026-27 floor." in j["verdict"]["detail"]
+
+
+def test_a_current_filing_with_no_filing_date_is_unchanged():
+    _, _, j = call("POST", "/api/check", {"fields": {**CORNELL, "begin_date": "2026-12-01", "end_date": "2029-11-30"}})
+    assert "BEGIN_OUTSIDE_WAGE_YEAR" not in [f["code"] for f in j["flags"]]
+    assert j["verdict"] == {"ok": False, "headline": "The offered wage is below the floor",
+                            "detail": "Pay is short by $4,780 per year. Fix this before you file."}
+    assert "2026-27 floor" not in j["flags"][0]["message"]
+
+
+@pytest.mark.parametrize("change, against, codes", [
+    ({"filing_date": "2020-09-01"}, "Pay is $4,780 per year below the 2026-27 floor.", ["BELOW_FLOOR", "FILING_OUTSIDE_WAGE_YEAR"]),
+    ({"filing_date": "2020-09-01", "offered_wage": "70000"}, "Pay is at or above the 2026-27 floor.", ["FILING_OUTSIDE_WAGE_YEAR"]),
+    ({"filing_date": "2026-06-30", "begin_date": "2026-08-01", "end_date": "2029-07-31", "offered_wage": "70000"},
+     "Pay is at or above the 2026-27 floor.", ["FILING_OUTSIDE_WAGE_YEAR"]),
+])
+def test_a_filing_date_outside_the_wage_year_gets_no_flat_verdict(change, against, codes):
+    fields = {**CORNELL, **change}
+    _, _, j = call("POST", "/api/check", {"fields": fields})
+    assert j["verdict"] == {"ok": False, "headline": "Check the wage year before you rely on this result",
+                            "detail": f"The filing date is outside the 2026-27 wage year loaded. {against} "
+                                      "The floor that applied to this filing may be different."}
+    assert [f["code"] for f in j["flags"]] == codes
+    assert {f["severity"] for f in j["flags"]} == {"warning"}
+    if "BELOW_FLOOR" in codes:
+        assert j["flags"][0]["title"] == "Pay is below the 2026-27 floor"
+    assert next(i for i in j["paf"] if i["id"] == "prevailing")["filled"] is None
+    status, _, pdf = web.handle("POST", "/api/packet", {}, json.dumps({"fields": fields}).encode(), ip="198.51.100.1")
+    assert status == 200
+    assert b"Check the wage year before you rely on this result" in pdf and b"The filing date is outside" in pdf
+    assert b"From your filing: $58,240" not in pdf and b"Offered wage meets" not in pdf
+
+
+@pytest.mark.parametrize("begin", ["2020-10-05", "2026-12-01"])
+def test_the_packet_names_the_wage_source_only_for_the_loaded_year(begin):
+    status, _, pdf = web.handle("POST", "/api/packet", {}, json.dumps({"fields": {**CORNELL, "begin_date": begin,
+                                "end_date": "2029-11-30"}}).encode(), ip="198.51.100.1")
+    assert status == 200 and (b"From your filing: $58,240" in pdf) is (begin == "2026-12-01")

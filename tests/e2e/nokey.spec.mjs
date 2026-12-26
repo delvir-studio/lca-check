@@ -45,6 +45,19 @@ test("edit a field and re-run: raising pay clears the error", async ({ page }) =
   await expect(page.locator("#verdict")).toHaveClass(/ok/);
 });
 
+test("an old start date with no filing date asks to check the wage year", async ({ page }) => {
+  await ready(page);
+  await page.locator('[data-sample="lca-06"]').click();
+  await page.fill("#f-filing_date", "");
+  await page.fill("#f-begin_date", "2020-10-05");
+  await page.fill("#f-end_date", "2023-10-04");
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#verdict")).toHaveClass(/bad/);
+  await expect(page.locator("#verdict-head")).toHaveText("Check the wage year before you rely on this result");
+  await expect(page.locator("#verdict-detail")).toContainText("may be different");
+  await expect(page.locator("#flags")).toContainText("Start date is outside this wage year");
+});
+
 test("unsure fields are marked for the user to confirm", async ({ page }) => {
   await ready(page);
   await page.locator('[data-sample="lca-03"]').click();
@@ -177,4 +190,19 @@ test("mobile: no sideways scroll on home and results", async ({ page }) => {
   await page.getByRole("button", { name: "Run the check" }).click();
   await expect(page.locator("#verdict")).toBeVisible();
   expect(await wide()).toBe(false);
+});
+
+test("an old filing date asks to check the wage year and names no wage source", async ({ page }) => {
+  await ready(page);
+  await page.locator('[data-sample="lca-06"]').click();
+  await page.fill("#f-filing_date", "2020-09-01");
+  await page.fill("#f-begin_date", "2020-10-05");
+  await page.fill("#f-end_date", "2023-10-04");
+  await page.getByRole("button", { name: "Run the check" }).click();
+  await expect(page.locator("#verdict-head")).toHaveText("Check the wage year before you rely on this result");
+  await expect(page.locator("#verdict-detail")).toContainText("The filing date is outside");
+  await expect(page.locator("#flags li").first()).toContainText("Review");
+  await expect(page.locator("#flags li").first()).toContainText("Pay is below the 2026-27 floor");
+  const source = page.locator("#paf li").filter({ hasText: "The source of the prevailing wage you used" });
+  await expect(source.locator(".paf-filled")).toHaveCount(0);
 });

@@ -69,6 +69,8 @@ Python tests need [uv](https://docs.astral.sh/uv/); browser tests need Node 20 o
 
 Prices are per 1M tokens (the 2026-12-25 run used 0.30 and 0.90). Each run makes 17 paid reads. The scans are synthetic; no real certified filing has been tested. PDFs need `pdftoppm` (poppler).
 
+A separate check on five publicly posted filings, which are not scans or certified copies, is in [docs/REAL_FILINGS.md](docs/REAL_FILINGS.md).
+
 ## Deploy
 Prebuilt, no remote build minutes, from a copy outside git:
 

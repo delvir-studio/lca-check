@@ -6,8 +6,11 @@ from . import wages
 # Order inside a severity: the problems that stop a filing first.
 ORDER = ("BELOW_FLOOR", "PAY_UNLIKELY", "MISSING_WORKSITE", "AMBIGUOUS_AREA", "UNKNOWN_AREA", "BAD_SOC", "BAD_LEVEL", "MISSING_FIELD",
          "PERIOD_INVERTED", "PERIOD_TOO_LONG", "FILED_TOO_EARLY", "POSTING_TOO_SHORT", "PAY_UNUSUAL", "WAGE_UNAVAILABLE",
-         "LEVEL_MISMATCH", "POSTING_OUT_OF_WINDOW", "FILING_OUTSIDE_WAGE_YEAR", "PAGES_LEFT_OUT")
+         "LEVEL_MISMATCH", "POSTING_OUT_OF_WINDOW", "FILING_OUTSIDE_WAGE_YEAR", "BEGIN_OUTSIDE_WAGE_YEAR",
+         "PAGES_LEFT_OUT")
 SEVERITY_RANK = {"error": 0, "warning": 1}
+# Either code means the loaded floor may not be the one that applied to the filing.
+OTHER_YEAR_CODES = ("FILING_OUTSIDE_WAGE_YEAR", "BEGIN_OUTSIDE_WAGE_YEAR")
 
 FIXES = {
     "BELOW_FLOOR": ("Pay is below the floor", "Raise the offered wage to at least the prevailing wage. Or check that the job code, county and level are right.", "20 CFR 655.731(a)"),
@@ -27,6 +30,7 @@ FIXES = {
     "LEVEL_MISMATCH": ("Level may not fit the title", "Make sure the level fits the job's duties and skills. A senior title usually needs a higher level.", "DOL prevailing wage guidance"),
     "POSTING_OUT_OF_WINDOW": ("Notice date is outside the window", "Post the notice on or within the 30 days before you file.", "20 CFR 655.734(a)(1)(ii)"),
     "FILING_OUTSIDE_WAGE_YEAR": ("Filing date is outside this wage year", "These tables cover July 1, 2026 to June 30, 2027. For another date, check the tables in force then.", "20 CFR 655.731(a)(2)"),
+    "BEGIN_OUTSIDE_WAGE_YEAR": ("Start date is outside this wage year", "Check the wage table in force on the filing date.", "20 CFR 655.731(a)(2)"),
     "PAGES_LEFT_OUT": ("Some pages were not read", "Compare the details with the pages we did not read. Or add a file with only the form's own pages.", "Form ETA-9035"),
 }
 
@@ -67,6 +71,8 @@ def paf_checklist(fields: dict, check: dict) -> list[dict]:
     """Each required item, with what this check already filled in for you."""
     pw, wage = check.get("prevailing"), check.get("wage")
     src = source_line(pw)
+    if any(f["code"] in OTHER_YEAR_CODES for f in check["flags"]):
+        pw = None  # the figure is from the loaded table, not from this filing, and may be the wrong year's
     filled = {
         "lca": "You have this: it is the filing you checked." if fields.get("employer") else None,
         "wage_rate": (f"{_usd(fields['offered_wage'])} per {fields.get('wage_unit')}"

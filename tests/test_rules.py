@@ -173,3 +173,25 @@ def test_no_hardcoded_key_in_source():
 def test_parse_model_json_keeps_known_fields_only():
     out = extraction.parse_model_json('Sure:\n```json\n{"soc_code":"15-1252","evil":1}\n```')
     assert out["soc_code"] == "15-1252" and "evil" not in out and set(out) == set(extraction.FIELDS)
+
+
+# --- no filing date: does the start date fit the loaded wage year (2026-07-01 to 2027-06-30)?
+
+@pytest.mark.parametrize("begin, warns", [
+    ("2020-10-05", True),
+    ("2026-06-30", True),   # one day before the wage year
+    ("2026-07-01", False),  # first day of it
+    ("2026-12-01", False),
+    ("2027-12-30", False),  # last day + 183: could still be filed on 2027-06-30
+    ("2027-12-31", True),   # last day + 184
+])
+def test_begin_date_against_the_wage_year_when_there_is_no_filing_date(begin, warns):
+    codes = rules.check(base(filing_date=None, begin_date=begin, end_date=begin)).codes
+    assert ("BEGIN_OUTSIDE_WAGE_YEAR" in codes) is warns
+
+
+def test_filing_date_governs_and_a_missing_begin_date_is_quiet():
+    old = rules.check(base(filing_date="2020-09-01", begin_date="2020-10-05", end_date="2023-10-04")).codes
+    assert "FILING_OUTSIDE_WAGE_YEAR" in old and "BEGIN_OUTSIDE_WAGE_YEAR" not in old
+    assert "BEGIN_OUTSIDE_WAGE_YEAR" not in rules.check(base(filing_date="2026-09-16", begin_date="2028-03-01")).codes
+    assert "BEGIN_OUTSIDE_WAGE_YEAR" not in rules.check(base(filing_date=None, begin_date=None)).codes
